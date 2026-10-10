@@ -651,7 +651,7 @@ export function ChartFrame({
         </View>
       ) : null}
 
-      <View style={[styles.chartPad, switching && styles.stale]} onLayout={onChartPadLayout}>
+      <View style={[styles.chartPad, bare && styles.chartPadBare, switching && styles.stale]} onLayout={onChartPadLayout}>
         {/* سطر التلميح نصّ واجهة مترجَم («اسحب للتنقّل…») وكان `textAlign: 'right'` ثابتاً بالنمط —
             `rtl` لم تكن تُقرأ بهذا الملف أصلاً. فمتداول الإنجليزية يقرأ التلميح ملتصقاً بالحافة
             المقابلة لقراءته فوق كل إطار شارت بالشاشة الرئيسية. بقية رأس الإطار أرقام ورموز لاتينية
@@ -668,7 +668,7 @@ export function ChartFrame({
             dataSource={series.data_source}
           />
         ) : (
-          <View style={fill ? styles.fillAbs : undefined}>
+          <View style={fill ? [styles.fillAbs, bare && styles.fillAbsBare] : undefined}>
             <MatrixChart
               series={series}
               height={chartH}
@@ -789,6 +789,7 @@ const styles = StyleSheet.create({
   wrapBare: { minWidth: 0, borderRadius: radii.sm, width: '100%', alignSelf: 'stretch' },
   // full-height frames: the chart sits on top of the measured area, so its own height can never push the box
   // taller (on iPhone that cut off the bottom time labels and the top candles)
+  fillAbsBare: { left: 2, right: 2, bottom: 2 },
   fillAbs: { position: 'absolute', top: 0, left: spacing.sm, right: spacing.sm, bottom: spacing.sm },
   bareHead: {
     paddingHorizontal: 6,
@@ -871,6 +872,7 @@ const styles = StyleSheet.create({
     color: colors.warn,
     backgroundColor: colors.warnSoft,
   },
+  chartPadBare: { paddingHorizontal: 2, paddingBottom: 2 },
   chartPad: {
     flex: 1,
     paddingHorizontal: spacing.sm,

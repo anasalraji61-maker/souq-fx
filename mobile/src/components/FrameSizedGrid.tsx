@@ -580,10 +580,24 @@ export function FrameSizedGrid({
       <View>
         {phoneModeToggle}
         <FrameCellContext.Provider value="column">
-          <View style={[styles.compactRow, { height: areaH }]}>
+          <View style={[styles.compactRow, { height: areaH }]} onLayout={onRowLayout}>
             {displayed.slice(0, phoneCount).map((item, index, arr) => {
+              // exact pixel widths from the measured row (flex/percent cells could grow to their chart's own width
+              // on a real phone and leave gaps / push the last chart out)
+              const gap = 3;
+              const w = rowW > 0 ? Math.floor((rowW - gap * (arr.length - 1)) / arr.length) : undefined;
               const pct = `${(100 - (arr.length - 1)) / arr.length}%` as const;
-              return renderCell(item, index, [styles.cellCompactColumn, { width: pct, maxWidth: pct, flexGrow: 0, flexShrink: 0, flexBasis: pct }], true);
+              const wd = w !== undefined ? w : pct;
+              return renderCell(
+                item,
+                index,
+                [
+                  styles.cellCompactColumn,
+                  { width: wd, maxWidth: wd, minWidth: w ?? 0, flexGrow: 0, flexShrink: 0 },
+                  index > 0 && { marginLeft: gap },
+                ],
+                true
+              );
             })}
           </View>
         </FrameCellContext.Provider>
@@ -694,7 +708,7 @@ const styles = StyleSheet.create({
   },
   compactRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
     alignItems: 'stretch',
     width: '100%',
   },

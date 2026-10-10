@@ -1655,7 +1655,7 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
   const timeAxisH = hideTimeLabels ? 0 : tinyAxes ? 18 : slimAxes ? 20 : TIME_AXIS_HEIGHT;
   // clean frames: thin side-by-side rectangles have no price axis; phone squares a narrow one
   // eslint-disable-next-line @typescript-eslint/no-shadow
-  const PRICE_AXIS_WIDTH = hidePriceLabels ? 0 : tinyAxes ? 38 : slimAxes ? 44 : PRICE_AXIS_WIDTH_FULL;
+  const PRICE_AXIS_WIDTH = hidePriceLabels ? 0 : tinyAxes ? 30 : slimAxes ? 34 : PRICE_AXIS_WIDTH_FULL;
   // eslint-disable-next-line @typescript-eslint/no-shadow
   const AXIS_TAG_TEXT_W = Math.max(30, PRICE_AXIS_WIDTH - 8);
   const syncKeyRef = useRef('');
@@ -11299,7 +11299,7 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
-              style={[styles.priceAxisLabel, { top: priceTickBoxes[i].start, fontSize: priceAxisLabelSize }]}
+              style={[styles.priceAxisLabel, { top: priceTickBoxes[i].start, fontSize: tinyAxes ? 7.5 : slimAxes ? 8.5 : priceAxisLabelSize }, (tinyAxes || slimAxes) && { left: 1, right: 1 }]}
             >
               {tinyAxes ? tinyLabel(tick.label ?? fmtPrice(tick.price)) : tick.label ?? fmtPrice(tick.price)}
             </Text>
