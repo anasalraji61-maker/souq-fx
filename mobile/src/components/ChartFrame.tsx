@@ -688,6 +688,7 @@ export function ChartFrame({
               onSyncWindow={onSyncWindow}
               syncFollow={syncFollow}
               onAxisActivate={onSyncActivate}
+              practice={cellMode === 'normal' && navigate && !syncFollow}
               syncTimeOnly
               onReplayPrice={onReplayPrice}
               onChartInteract={handleChartInteract}

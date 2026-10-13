@@ -218,6 +218,7 @@ import { candlesThrough, currentSessionOpen, currentSessionOpenAfter, pivotInput
 import { candleTimeSec, isSyntheticProvenance, serverNowSec, timeframeStepSec } from './dataSource';
 import { planLineSegments, planBandStrips, bandStripWidth } from './polyline';
 import { loadTemplates, saveTemplate, getTemplatesSaveError, DEFAULT_TEMPLATE } from './chartTemplateStore';
+import { PracticePanel } from '../components/PracticePanel';
 import { useI18n } from '../i18n/I18nContext';
 import {
   localizedChartKinds,
@@ -504,6 +505,8 @@ type Props = {
   slimAxes?: boolean;
   /** even slimmer axes for the narrow side-by-side rectangles (2/3/4 frames) */
   tinyAxes?: boolean;
+  /** phone main frame: show the practice (replay + paper trading) entry and overlay panel */
+  practice?: boolean;
   /** متابِع بالمزامنة: لمس محوره يجعله القائد ثم يعمل السحب */
   onAxisActivate?: () => void;
   /** توافق قديم */
@@ -1627,6 +1630,7 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
   hideTimeLabels = hideGridAndDates,
   slimAxes = false,
   tinyAxes = false,
+  practice = false,
   onAxisActivate,
   syncWindow = null,
   onSyncWindow,
@@ -1813,6 +1817,7 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
   // زمن آخر شمعة مكشوفة بالإعادة (`replayCursor.ts`) — مرساة لا تتحرّك بالسحب ولا بوصول شموع جديدة.
   const [replayAt, setReplayAt] = useState<number | null>(null);
   const [replayPlaying, setReplayPlaying] = useState(false);
+  const [replaySpeed, setReplaySpeed] = useState(1);
   const [logScale, setLogScale] = useState(false);
   /** مقياس النسبة (كـTradingView «Percent»): المحور يقرأ التغيّر عن أول شمعة ظاهرة — يستبعد اللوغاريتمي. */
   const [percentScale, setPercentScale] = useState(false);
@@ -2830,9 +2835,9 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
     if (!replayPlaying || !replayOn) return;
     const id = setInterval(() => {
       if (!stepReplayRef.current(1)) setReplayPlaying(false);
-    }, 450);
+    }, Math.round(450 / replaySpeed));
     return () => clearInterval(id);
-  }, [replayPlaying, replayOn]);
+  }, [replayPlaying, replayOn, replaySpeed]);
 
   // القالب يُحمَّل عند التركيب (وعند تبدّل `interactive`) لا بكل تبديل زوج أو تغيّر مؤشّرات
   // الأمّ: كان يعيد نوع الشارت واللوغاريتمي والمغناطيس للقالب مع كل زوج — Heikin مختار
@@ -5906,6 +5911,56 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
   const stepReplayRef = useRef(stepReplay);
   stepReplayRef.current = stepReplay;
 
+  /** Practice mode: jump the replay head to a fraction (0..1) of the loaded history. */
+  const seekReplay = useCallback((frac: number) => {
+    const src = sourceRef.current;
+    const bars = src.all as TimeBar[];
+    if (!replayOnRef.current || bars.length < 2) return;
+    const idx = Math.max(Math.min(20, bars.length - 1), Math.min(bars.length - 1, Math.round(frac * (bars.length - 1))));
+    const times = bars.map((b) => candleTimeSec(barTime(b)));
+    const wc0 = Math.max(10, windowCountRef.current);
+    const endNow = bars.length - Math.min(Math.max(0, offsetRef.current), Math.max(0, bars.length - 10));
+    // keep the head inside the middle of the window while scrubbing; re-centre when it leaves
+    let nextOffset = offsetRef.current;
+    if (idx > endNow - 1 - Math.round(wc0 * 0.1) || idx < endNow - wc0 + 1) {
+      nextOffset = Math.max(0, bars.length - Math.min(bars.length, idx + 1 + Math.round(wc0 * 0.35)));
+    }
+    if (nextOffset !== offsetRef.current) {
+      offsetRef.current = nextOffset;
+      setOffset(nextOffset);
+    }
+    setReplayAt(times[idx]!);
+  }, []);
+
+  const toggleReplay = useCallback(() => {
+    xPanAtRest.current = true;
+    setReplayOn((on) => {
+      const next = !on;
+      if (next) {
+        const src = sourceRef.current;
+        const bars = src.all as TimeBar[];
+        // practice: start well back in the past so there is room to play forward
+        const startIdx = Math.max(Math.min(20, bars.length - 1), Math.round(bars.length * 0.7));
+        const at = bars[Math.min(bars.length - 1, startIdx)];
+        if (at && bars.length > 1) {
+          const times = bars.map((b) => candleTimeSec(barTime(b)));
+          const wc0 = Math.max(10, windowCountRef.current);
+          const nextOffset = Math.max(0, bars.length - Math.min(bars.length, startIdx + 1 + Math.round(wc0 * 0.35)));
+          void times;
+          if (nextOffset !== offsetRef.current) {
+            offsetRef.current = nextOffset;
+            setOffset(nextOffset);
+          }
+        }
+        setReplayAt(at ? candleTimeSec(barTime(at)) : null);
+        setReplayPlaying(false);
+      } else {
+        setReplayPlaying(false);
+      }
+      return next;
+    });
+  }, []);
+
   // الأزرار والتكبير وخطوات التقاطع تغيّر الإزاحة وحدها فيبقى الهامش الأيمن فارغاً فوق شموع موجودة؛
   // يُطوى بعد كل تغيير خارج الإيماءات (الأثر أدناه) وعند نهايتها (`endDrag`).
   const foldGapNow = useCallback(() => {
@@ -7742,6 +7797,20 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.compactToolsRow}
           >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={tr.mcReplayModeA11y}
+              accessibilityState={{ selected: replayOn }}
+              style={({ pressed }) => [
+                styles.compactTool,
+                replayOn && styles.compactToolOn,
+                pressed && { opacity: buttons.pressedOpacity, transform: [{ scale: buttons.pressedScale }] },
+              ]}
+              onPress={toggleReplay}
+            >
+              <Text style={[styles.compactToolIcon, replayOn && styles.compactToolTextOn]}>⏪</Text>
+              {replayOn ? <SelMark /> : null}
+            </Pressable>
             {localizedDrawTools(tr).map((t) => (
               <Pressable
                 accessibilityRole="button"
@@ -8091,6 +8160,28 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
             ))}
           </ScrollView>
         </View>
+      ) : null}
+
+      {interactive && replayOn ? (
+        <PracticePanel
+          symbol={series.symbol}
+          price={(() => {
+            const b = (source.all as TimeBar[])[Math.max(0, Math.min(source.all.length - 1, source.cut))];
+            return b ? (b as unknown as { close: number }).close ?? null : null;
+          })()}
+          progress={source.all.length > 1 ? source.cut / (source.all.length - 1) : 0}
+          playing={replayPlaying}
+          canBack={replayCanBack}
+          canFwd={replayCanFwd}
+          speed={replaySpeed}
+          onSpeed={setReplaySpeed}
+          onPlay={() => setReplayPlaying((v) => !v)}
+          onStep={(d) => {
+            stepReplay(d);
+          }}
+          onSeek={seekReplay}
+          onExit={toggleReplay}
+        />
       ) : null}
 
       {drawingsSaveError ? (
@@ -11476,6 +11567,40 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
           </View>
         ) : null}
 
+        {!interactive && practice && canPan && !replayOn ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={tr.mcReplayModeA11y}
+            style={({ pressed }) => [styles.practicePill, { right: PRICE_AXIS_WIDTH + 8 }, pressed && { opacity: buttons.pressedOpacity }]}
+            onPress={toggleReplay}
+          >
+            <Text style={styles.practicePillText}>⏪</Text>
+          </Pressable>
+        ) : null}
+      {!interactive && practice && replayOn ? (
+        <View style={[styles.practiceOverlay, { bottom: timeAxisH + 4, right: PRICE_AXIS_WIDTH + 4 }]}>
+        <PracticePanel
+          symbol={series.symbol}
+          compact
+          price={(() => {
+            const b = (source.all as TimeBar[])[Math.max(0, Math.min(source.all.length - 1, source.cut))];
+            return b ? (b as unknown as { close: number }).close ?? null : null;
+          })()}
+          progress={source.all.length > 1 ? source.cut / (source.all.length - 1) : 0}
+          playing={replayPlaying}
+          canBack={replayCanBack}
+          canFwd={replayCanFwd}
+          speed={replaySpeed}
+          onSpeed={setReplaySpeed}
+          onPlay={() => setReplayPlaying((v) => !v)}
+          onStep={(d) => {
+            stepReplay(d);
+          }}
+          onSeek={seekReplay}
+          onExit={toggleReplay}
+        />
+        </View>
+      ) : null}
         {canPan && !hideTimeLabels ? (
           <Pressable
             accessibilityRole="button"
@@ -15030,6 +15155,9 @@ const styles = StyleSheet.create({
     maxWidth: 320,
   },
   // DESIGN-PRO §5.5 — فاصل واحد: حدّ خافت فقط (كان حدّاً وخلفية وظلاً معاً ⇒ الشريط أعلى صوتاً من الشارت).
+  practiceOverlay: { position: 'absolute', left: 4, zIndex: 70, backgroundColor: 'rgba(8,16,28,0.95)', borderRadius: 8 },
+  practicePill: { position: 'absolute', top: 6, zIndex: 56, height: 28, minWidth: 34, paddingHorizontal: 8, borderRadius: 14, backgroundColor: colors.controlBg, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  practicePillText: { color: colors.text, fontSize: 13, fontWeight: '700' },
   compactToolbar: {
     borderWidth: 1,
     borderColor: colors.borderSoft,
