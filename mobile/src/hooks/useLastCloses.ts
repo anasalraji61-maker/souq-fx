@@ -123,3 +123,12 @@ export function useLastCloses(symbols: readonly string[]): Record<string, LastCl
   }, [key]);
   return out;
 }
+
+/**
+ * هل آخر إغلاق قيد الجلب (أو لم يُطلب بعد)؟ لعرض «…» بدل «—» أثناء التحميل؛
+ * بعد فشل الجلب تبقى «—» (أو «غير متاح» من `useLastCloses`) لأن الحالة صارت معروفة.
+ */
+export function lastClosePending(symbol: string): boolean {
+  if (inflight.has(symbol) || queue.includes(symbol)) return true;
+  return !cache.has(symbol);
+}

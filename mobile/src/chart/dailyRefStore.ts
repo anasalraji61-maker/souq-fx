@@ -16,6 +16,7 @@ import type { Candle } from '../api';
 import { prevSessionFromDaily, sessionKeyAt, validSessionBar, weekendMergeOf } from './dailyChange';
 import { currentSessionOpenAfter } from './pivotBase';
 import { serverNowSec } from './dataSource';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const TTL_MS = 10 * 60 * 1000;
 const FAIL_TTL_MS = 2 * 60 * 1000;
@@ -42,6 +43,55 @@ const inflight = new Set<string>();
 const listeners = new Set<() => void>();
 let queue: string[] = [];
 let running = false;
+
+/**
+ * تخزين محلي لمراجع الجلسة (stale-while-revalidate): عند إعادة فتح التطبيق داخل الجلسة نفسها
+ * تُعرض النسبة فوراً من آخر مرجع محفوظ، ثم يُعاد الجلب في الخلفية إن انتهى عمره. مرجع جلسة
+ * منتهية يُرفض عند الإقلاع بنفس قاعدة `current()` فلا تُعرض نسبة من يوم سابق.
+ */
+const PERSIST_KEY = 'matrix.dailyRefs.v1';
+const PERSIST_DEBOUNCE_MS = 400;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+let hydrateStarted = false;
+
+function persistable(): Record<string, Entry> {
+  const out: Record<string, Entry> = {};
+  for (const [sym, e] of cache) {
+    if (e.ok && e.session != null) out[sym] = e;
+  }
+  return out;
+}
+
+function schedulePersist() {
+  if (persistTimer) return;
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    void AsyncStorage.setItem(PERSIST_KEY, JSON.stringify(persistable())).catch(() => {});
+  }, PERSIST_DEBOUNCE_MS);
+}
+
+async function hydrate() {
+  if (hydrateStarted) return;
+  hydrateStarted = true;
+  try {
+    const raw = await AsyncStorage.getItem(PERSIST_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Record<string, Entry>;
+    if (!parsed || typeof parsed !== 'object') return;
+    const now = Date.now();
+    let changed = false;
+    for (const [sym, e] of Object.entries(parsed)) {
+      if (!e || typeof e !== 'object' || typeof e.at !== 'number' || !e.ok || e.session == null) continue;
+      if (cache.has(sym)) continue; // الذاكرة أحدث
+      if (sessionKeyAt(serverNowSec(now), !!e.weekendMerge, sym) !== e.session) continue; // جلسة منتهية
+      cache.set(sym, { ...e });
+      changed = true;
+    }
+    if (changed) emit();
+  } catch {
+    /* تجاهل: التخزين المحلي تحسينٌ فقط */
+  }
+}
 
 function fresh(sym: string, now: number): boolean {
   const e = cache.get(sym);
@@ -93,6 +143,7 @@ async function drain() {
           session: sessionKeyAt(serverNowSec(now), weekendMerge, sym),
           weekendMerge,
         });
+        schedulePersist();
       } catch {
         // تعثّر تحديث واحد (429، انقطاع، إعادة تشغيل الخادم) لا يمحو مرجعاً صحيحاً للجلسة نفسها: كان يُستبدل بـnull
         // فتقفز نسبة الرأس دقيقتين إلى التغيّر من أول شمعة محمَّلة (+0.12% ⇒ −1.80% على 4H) وتختفي خطوط PDH/PDL
@@ -112,6 +163,19 @@ async function drain() {
   } finally {
     running = false;
   }
+}
+
+/**
+ * هل مرجع الرمز قيد الجلب (أو لم يُطلب بعد)؟ لعرض «…» بدل «—» أثناء التحميل،
+ * بينما «—» تبقى للرمز الذي فشل جلبه أو لا يقدّمه المزوّد.
+ */
+export function dailyRefPending(symbol: string): boolean {
+  const sym = symbol.toUpperCase();
+  if (inflight.has(sym) || queue.includes(sym)) return true;
+  const e = cache.get(sym);
+  if (!e) return true;
+  if (e.ok && e.session != null && sessionKeyAt(serverNowSec(), e.weekendMerge, sym) !== e.session) return true;
+  return false;
 }
 
 function request(symbols: readonly string[]) {
@@ -231,3 +295,6 @@ export function useDailyCurrOpen(symbol: string | null): number | null {
   if (state.sym !== sym) return sym ? current(sym)?.currOpen ?? null : null;
   return state.open;
 }
+
+// إقلاع التخزين المحلي: يعرض آخر مرجع لنفس الجلسة فوراً ثم يُحدَّث في الخلفية.
+void hydrate();
