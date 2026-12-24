@@ -20,7 +20,8 @@ import { IndicatorForecastPanel } from './IndicatorForecastPanel';
 import type { Timeframe } from '../timeframes';
 import { type DrawTool } from '../chart/types';
 import { localizedDrawTools, localizedLenses } from '../chart/typeLabels';
-import { DRAW_MARK, LENS_MARK, type MatrixLensId } from './MatrixEdgeRails';
+import { LENS_MARK, type MatrixLensId } from './MatrixEdgeRails';
+import { ToolIcon } from './ToolIcon';
 import { useI18n } from '../i18n/I18nContext';
 import { SHOW_NEWS_FEED, SHOW_UNLICENSED_SIGNAL_PANELS } from '../featureFlags';
 
@@ -246,9 +247,7 @@ export function MatrixBottomDock({
                         accessibilityLabel={`${t.drawToolA11yPrefix}${tool.label}`}
                       >
                         {on ? <View style={styles.chipMarker} /> : null}
-                        <Text style={[styles.drawChipMark, on && styles.drawChipMarkOn]}>
-                          {DRAW_MARK[tool.id]}
-                        </Text>
+                        <ToolIcon name={tool.id} size={18} color={on ? colors.text : colors.textMuted} />
                         <Text style={[styles.drawChipLabel, on && styles.drawChipLabelOn]}>
                           {tool.label}
                         </Text>
