@@ -86,7 +86,7 @@ function RootTabs() {
           headerShown: false,
           tabBarStyle: {
             ...styles.tabBar,
-            height: 52 + bottomPad,
+            height: 64 + bottomPad,
             paddingBottom: bottomPad,
           },
           tabBarActiveTintColor: colors.accent,
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgElevated,
     borderTopColor: colors.border,
     borderTopWidth: 1,
-    paddingTop: 4,
+    paddingTop: 2,
   },
   tabLabel: { fontSize: 11, fontWeight: '500' },
   iconWrap: {

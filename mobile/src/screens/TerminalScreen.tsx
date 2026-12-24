@@ -2397,7 +2397,7 @@ const styles = StyleSheet.create({
     zIndex: 80,
     overflow: 'visible',
   },
-  topBarPhone: { flexWrap: 'wrap', paddingVertical: spacing.xs },
+  topBarPhone: { flexWrap: 'nowrap', paddingVertical: spacing.xs },
   tfScroll: { flexGrow: 0, flexShrink: 1, maxWidth: 520, minWidth: 200 },
   // Anas W2: زرّ التخطيط الواحد وقائمته (نمط `SymbolPairMenu`: غلاف نسبي ولوحة مطلقة تحت الشريط)
   layoutMenuWrap: { position: 'relative', zIndex: 85 },
@@ -2540,7 +2540,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     marginHorizontal: 4,
   },
-  topDockScroll: { flexGrow: 1, flexShrink: 1 },
+  topDockScroll: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
   topDock: { flexDirection: 'row', gap: spacing.xs, paddingHorizontal: 4 },
   // DESIGN-PRO §4: أيقونة فقط (سقط الوسم 7px تحتها) — الاسم في accessibilityLabel؛ 32 ارتفاع الشريط العلوي (§3)
   topBtn: {

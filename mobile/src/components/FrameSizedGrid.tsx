@@ -732,6 +732,8 @@ const styles = StyleSheet.create({
   },
   phoneModeSwitcher: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
     alignItems: 'center',
     gap: spacing.xs,
     paddingHorizontal: spacing.sm,
@@ -747,7 +749,7 @@ const styles = StyleSheet.create({
   phoneModeTag: {
     height: 32,
     justifyContent: 'center',
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: 2,
   },
   phoneModeTagText: {
     color: colors.textMuted,
@@ -757,7 +759,8 @@ const styles = StyleSheet.create({
   phoneModeBtn: {
     height: 32,
     justifyContent: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 9,
+    maxWidth: '100%',
     borderRadius: radii.sm,
     borderWidth: 1,
     borderColor: colors.borderSoft,
