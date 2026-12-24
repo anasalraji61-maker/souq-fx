@@ -1,4 +1,7 @@
 /** هوية MATRIX: عمق هادئ قريب من سلاسة الأنظمة الحديثة — دون تقليد واجهة Apple. */
+/** أحمر الاتجاه (#F45B5B) بصيغة r,g,b لاشتقاق الشفافيات منه (bearSoft/flashDown) بلا تكرار rgba قديمة. */
+const BEAR_RGB = '244,91,91';
+
 export const colors = {
   bg: '#0B1220',
   bgElevated: '#121A2B',
@@ -93,7 +96,7 @@ export const colors = {
   /** خلفية حمراء شفافة خفيفة (15%) لتمييز حالة "بيع/خسارة" مختارة — كانت مكرَّرة مرتين
    * بنفس الملف (`no`/`dirSellOn` بـVotePanel) لنفس الاستخدام بالضبط؛ وُحِّدت هنا بلا أي
    * تغيير بصري. */
-  bearSoft: 'rgba(239,68,68,0.15)',
+  bearSoft: `rgba(${BEAR_RGB},0.15)`,
   /** DESIGN-PRO §4 — تعبئة الاختيار المحايدة (صفّ/زرّ مختار): الاختيار لا يُقال باللون وحده،
    * فتقترن هذه التعبئة بعلامة `selectedMarkerWidth` بلون التأكيد لا بحدّ ونصّ ملوّنين. */
   selectedFill: 'rgba(255,255,255,0.06)',
@@ -132,7 +135,7 @@ export const numeric = {
 export const motion = {
   flash: 180,
   flashUp: 'rgba(34,197,94,0.12)',
-  flashDown: 'rgba(239,68,68,0.12)',
+  flashDown: `rgba(${BEAR_RGB},0.12)`,
 };
 
 /**
