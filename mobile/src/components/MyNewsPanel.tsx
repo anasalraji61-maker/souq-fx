@@ -79,6 +79,11 @@ const COPY = {
     en: 'Widen currencies or release types in My settings, or allow medium + high.',
     ku: 'دراوەکان یان جۆری هەواڵ لە ڕێکخستنەکانم فراوانتر بکە، یان «ناوەند و بەرز» هەڵبژێرە.',
   },
+  noneHintMed: {
+    ar: 'وسّع العملات أو نوع الأخبار من «إعداداتي».',
+    en: 'Widen currencies or release types in My settings.',
+    ku: 'دراوەکان یان جۆری هەواڵ لە ڕێکخستنەکانم فراوانتر بکە.',
+  },
   loading: { ar: 'جارٍ تحميل التقويم…', en: 'Loading the calendar…', ku: 'تەقویم بار دەکرێت…' },
   unavailable: { ar: 'التقويم غير متاح الآن', en: 'Calendar unavailable right now', ku: 'تەقویم ئێستا بەردەست نییە' },
   soon: { ar: 'قريب', en: 'Soon', ku: 'نزیکە' },
@@ -346,7 +351,9 @@ export function MyNewsPanel({ embedded }: { embedded?: boolean }) {
           <View style={styles.emptyBox}>
             <Text style={styles.emptyMark}>◷</Text>
             <Text style={[styles.emptyTitle, { textAlign: align }]}>{COPY.none[k]}</Text>
-            <Text style={[styles.emptyHint, { textAlign: align }]}>{COPY.noneHint[k]}</Text>
+            <Text style={[styles.emptyHint, { textAlign: align }]}>
+              {prefs.impact === 'high' ? COPY.noneHint[k] : COPY.noneHintMed[k]}
+            </Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={COPY.settings[k]}
