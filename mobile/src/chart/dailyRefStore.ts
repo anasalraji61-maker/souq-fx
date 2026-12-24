@@ -59,7 +59,8 @@ let hydrateStarted = false;
 function persistable(): Record<string, Entry> {
   const out: Record<string, Entry> = {};
   for (const [sym, e] of cache) {
-    if (e.ok && e.session != null) out[sym] = e;
+    // مرجع فارغ (ردّ demo أو بلا شمعة سابقة) لا يُحفظ: كان يُسترجع فيمنع الجلب حتى 10 دقائق بعد إعادة الفتح.
+    if (e.ok && e.session != null && typeof e.prevClose === 'number' && Number.isFinite(e.prevClose)) out[sym] = e;
   }
   return out;
 }
@@ -84,7 +85,9 @@ async function hydrate() {
     let changed = false;
     for (const [sym, e] of Object.entries(parsed)) {
       if (!e || typeof e !== 'object' || typeof e.at !== 'number' || !e.ok || e.session == null) continue;
-      if (cache.has(sym)) continue; // الذاكرة أحدث
+      if (typeof e.prevClose !== 'number' || !Number.isFinite(e.prevClose)) continue; // مرجع فارغ لا يُستعاد
+      const cur = cache.get(sym);
+      if (cur?.ok) continue; // الذاكرة أحدث: لا يُستبدل نجاحٌ محفوظاً بقدم (الفاشل ok:false يُستبدل بالمرجع المحفوظ)
       if (sessionKeyAt(serverNowSec(now), !!e.weekendMerge, sym) !== e.session) continue; // جلسة منتهية
       cache.set(sym, { ...e });
       changed = true;
