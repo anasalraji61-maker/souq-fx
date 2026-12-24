@@ -7811,7 +7811,7 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
                   setPending(null);
                 }}
               >
-<ToolIcon name={t.id} size={18} color={colors.text} />
+                <ToolIcon name={t.id} size={18} color={colors.text} />
                 {tool === t.id ? <SelMark accent={t.id !== 'none'} /> : null}
               </Pressable>
             ))}
@@ -14669,7 +14669,7 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
                   setPending(null);
                 }}
               >
-<ToolIcon name={t.id} size={18} color={colors.text} />
+                <ToolIcon name={t.id} size={18} color={colors.text} />
                 {tool === t.id ? <SelMark accent={t.id !== 'none'} /> : null}
               </Pressable>
             ))}

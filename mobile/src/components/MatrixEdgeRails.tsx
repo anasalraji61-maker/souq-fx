@@ -23,25 +23,6 @@ type RightProps = {
   onOpenPanel: (panel: EdgePanelId) => void;
 };
 
-/** كامل لا `Partial`: القناة والشعاع الأفقي وأداتا الشراء/البيع كانت تظهر «·» بالشريط والرصيف — أداة بلا علامة. */
-export const DRAW_MARK: Record<DrawTool, string> = {
-  none: '✚',
-  select: '⬚',
-  trend: '╱',
-  ray: '↗',
-  channel: '⫽',
-  hline: '―',
-  hray: '↦',
-  vline: '│',
-  rect: '▭',
-  fib: 'Ƒ',
-  zone: '▦',
-  note: 'T',
-  measure: '⌖',
-  long: '⤒',
-  short: '⤓',
-};
-
 export const LENS_MARK: Record<LensMode, string> = {
   clean: '◇',
   structure: '⬡',
@@ -240,7 +221,6 @@ export function LeftDrawRail({ activeLens, activeTool, onLens, onTool, onQuad }:
     const g = DRAW_GROUPS.find((x) => x.id === menu.id);
     menuItems = (g?.tools ?? []).map((id) => ({
       id,
-      mark: DRAW_MARK[id],
       icon: id,
       label: toolLabel.get(id) ?? id,
       on: id === activeTool,
