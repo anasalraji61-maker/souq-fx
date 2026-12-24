@@ -17,6 +17,7 @@ import { confirmDestructive, notify } from '../chart/confirmDestructive';
 import { useI18n } from '../i18n/I18nContext';
 import { misplacedArabicThousandsSign } from '../parseDecimal';
 import { formatPrice } from '../chart/math';
+import { ltr } from '../chart/bidi';
 import { isRealQuote, isSyntheticProvenance, serverNowSec } from '../chart/dataSource';
 import { cachedChartSeries, rememberChartSeries } from '../hooks/chartSeriesCache';
 import { pipUnit } from '../chart/measureReadout';
@@ -1066,9 +1067,9 @@ export function TradeJournalPanel({ defaultSymbol, flow = false, ticks, chartBan
     const r = formatR(p.r);
     // الإشارة من القيمة المقرَّبة لا الخام (QA105a): −0.04 pip / −0.004% كانا «−0.0 pip» و«−0.00%»
     const text = [
-      p.pips != null && Number.isFinite(p.pips) ? `${formatSignedPips(p.pips)} ${pipUnit(lang)}` : null,
+      p.pips != null && Number.isFinite(p.pips) ? ltr(`${formatSignedPips(p.pips)} ${pipUnit(lang)}`) : null,
       p.cash ? formatJournalMoney(p.cash, t.journalMoneyUsc, true) : null,
-      `${formatSignedPct(p.pct)}%`,
+      ltr(`${formatSignedPct(p.pct)}%`),
       r ? t.journalResultR.replace('{r}', r) : null,
     ]
       .filter(Boolean)
@@ -1138,7 +1139,7 @@ export function TradeJournalPanel({ defaultSymbol, flow = false, ticks, chartBan
       c ? formatJournalMoney(c, t.journalMoneyUsc, true) : null;
     const parts = shown.map((v) => {
       const cash = cashOf(v.cash);
-      return `${v.symbol} ${formatSignedPips(v.pips)}${cash ? ` (${cash})` : ''}`;
+      return `${v.symbol} ${ltr(`${formatSignedPips(v.pips)}${cash ? ` (${cash})` : ''}`)}`;
     });
     // بلا اسم أداة فقط حين تدخل كل المغلقة المعروضة فيه — US30 بجانب EURUSD لا تُخفى تحت «الصافي» (`netLineIsWhole`)
     const whole = netLineIsWhole(visibleTrades, ranked);
@@ -1739,7 +1740,7 @@ export function TradeJournalPanel({ defaultSymbol, flow = false, ticks, chartBan
         : null;
     const cashText = cash ? `${formatJournalMoney(cash, t.journalMoneyUsc, true)} · ` : '';
     const result = mv
-      ? `${mv.pips != null ? `${formatSignedPips(mv.pips)} ${pipUnit(lang)} · ` : ''}${cashText}${formatSignedPct(mv.pct)}%${rText ? ` · ${rText}` : ''}`
+      ? `${mv.pips != null ? `${ltr(`${formatSignedPips(mv.pips)} ${pipUnit(lang)}`)} · ` : ''}${cashText}${ltr(`${formatSignedPct(mv.pct)}%`)}${rText ? ` · ${rText}` : ''}`
       : '';
     const body = source === 'market' ? t.journalCloseMarketConfirmBody : t.journalCloseMarketConfirmBody.split('\n\n')[0];
     // `confirmDestructive` لا `Alert.alert`: الأخيرة دالّة فارغة بـreact-native-web ⇒ «أغلق بالسوق»/«أغلق» كانا
@@ -1938,8 +1939,8 @@ export function TradeJournalPanel({ defaultSymbol, flow = false, ticks, chartBan
             const cashText = cash ? `${formatJournalMoney(cash, t.journalMoneyUsc, true)} · ` : '';
             const result = mv
               ? `${
-                  mv.pips != null && Number.isFinite(mv.pips) ? `${formatSignedPips(mv.pips)} ${pipUnit(lang)} · ` : ''
-                }${cashText}${formatSignedPct(mv.pct)}%${rText ? ` · ${rText}` : ''}`
+                  mv.pips != null && Number.isFinite(mv.pips) ? `${ltr(`${formatSignedPips(mv.pips)} ${pipUnit(lang)}`)} · ` : ''
+                }${cashText}${ltr(`${formatSignedPct(mv.pct)}%`)}${rText ? ` · ${rText}` : ''}`
               : '';
             // متى: وقت الإغلاق بعد «مغلقة»، ووقت الفتح أول سطر المفتوحة — بتوقيت الجهاز (`journalRowWhen`)
             const when = journalRowWhen(tr);
@@ -2126,7 +2127,7 @@ export function TradeJournalPanel({ defaultSymbol, flow = false, ticks, chartBan
           ) : null}
           {!statsMixScopes && pnlPctContradictsCash(visibleTrades, shownStats.total_pnl_pct) ? null : (
             <Text style={[styles.stat, { textAlign: align }]}>
-              {t.journalStatPriceMoveSum.replace('{pct}', formatSignedPct(shownStats.total_pnl_pct))}
+              {t.journalStatPriceMoveSum.replace('{pct}%', ltr(`${formatSignedPct(shownStats.total_pnl_pct)}%`))}
             </Text>
           )}
           {!statsMixScopes && extraStats.pips != null ? (

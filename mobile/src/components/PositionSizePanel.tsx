@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, TextInput, ActivityIndicator } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ltr } from '../chart/bidi';
 import { colors, radii, spacing, buttons, numeric } from '../theme';
 import { api, type Candle } from '../api';
 import { useI18n } from '../i18n/I18nContext';
@@ -2195,8 +2196,8 @@ export function PositionSizePanel({ defaultSymbol = 'EURUSD', active = true }: P
         {plan?.ok ? (
           <>
             <Text style={[styles.resultMeta, { textAlign: align }]}>
-              {t.planRewardWord} {formatPips(plan.rewardPips) ?? '—'} {pipUnit(lang)} · R:R {formatRR(planRR)}
-              {potentialProfit != null ? ` · ${t.riskCalcPotentialProfit} ≈ ${money(potentialProfit)}` : ''}
+              {t.planRewardWord} {ltr(`${formatPips(plan.rewardPips) ?? '—'} ${pipUnit(lang)}`)} · R:R {formatRR(planRR)}
+              {potentialProfit != null ? ` · ${t.riskCalcPotentialProfit} ≈ ${ltr(money(potentialProfit))}` : ''}
             </Text>
             {/* من R:R بالمال (الصافية حين تُكتب التكاليف) — راجع `breakevenRR` */}
             {breakevenPct != null ? (
@@ -2297,7 +2298,7 @@ export function PositionSizePanel({ defaultSymbol = 'EURUSD', active = true }: P
               {marginOver ? '⚠ ' : ''}
               {t.riskCalcMargin} ({formatLots(lots!)} · 1:{leverageNum}
               {marginPx?.live && spec
-                ? ` @ ${formatPrice(marginPx.price, spec.symbol)}${mktQuote?.closed ? ` · ${t.dsMarketClosed}` : ''}`
+                ? ` @ ${ltr(formatPrice(marginPx.price, spec.symbol))}${mktQuote?.closed ? ` · ${t.dsMarketClosed}` : ''}`
                 : ''}): {money(margin)}
               {marginPct != null ? ` (${formatRiskPct(marginPct)})` : ''}
             </Text>
