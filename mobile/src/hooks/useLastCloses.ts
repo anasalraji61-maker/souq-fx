@@ -33,6 +33,13 @@ const inflight = new Set<string>();
 const listeners = new Set<() => void>();
 let queue: string[] = [];
 let running = false;
+/** عدّاد إصدار: يزيد مع كل انتهاء طلب (نجاحاً أو فشلاً) فيُعيد رسم المستهلكين. */
+let revision = 0;
+
+function emit() {
+  revision += 1;
+  for (const l of listeners) l();
+}
 
 function fresh(sym: string, now: number): boolean {
   const e = cache.get(sym);
@@ -72,7 +79,7 @@ async function drain() {
       } finally {
         inflight.delete(sym);
       }
-      for (const l of listeners) l();
+      emit();
     }
   } finally {
     running = false;
@@ -103,15 +110,19 @@ function snapshot(symbols: readonly string[]): Record<string, LastClose> {
 export function useLastCloses(symbols: readonly string[]): Record<string, LastClose> {
   const key = symbols.join(',');
   const [out, setOut] = useState<Record<string, LastClose>>(() => snapshot(symbols));
+  const [, setRev] = useState(() => revision);
   useEffect(() => {
     const list = key ? key.split(',') : [];
-    const update = () =>
+    const update = () => {
+      // يضمن إعادة رسم عند انتهاء الطلب ولو لم تتغير القيم (فشل): وإلا بقيت «…» معلّقة.
+      setRev(revision);
       setOut((prev) => {
         const next = snapshot(list);
         const keys = Object.keys(next);
         const same = keys.length === Object.keys(prev).length && keys.every((k) => prev[k] === next[k]);
         return same ? prev : next;
       });
+    };
     listeners.add(update);
     update();
     request(list);
@@ -129,6 +140,6 @@ export function useLastCloses(symbols: readonly string[]): Record<string, LastCl
  * بعد فشل الجلب تبقى «—» (أو «غير متاح» من `useLastCloses`) لأن الحالة صارت معروفة.
  */
 export function lastClosePending(symbol: string): boolean {
-  if (inflight.has(symbol) || queue.includes(symbol)) return true;
+  // «…» فقط قبل أول إدخال في المخزن؛ بعد الفشل (value:null) أو النجاح = «—»/قيمة، وإعادة المحاولة لا ترتجف.
   return !cache.has(symbol);
 }

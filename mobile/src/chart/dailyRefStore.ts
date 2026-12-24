@@ -43,6 +43,8 @@ const inflight = new Set<string>();
 const listeners = new Set<() => void>();
 let queue: string[] = [];
 let running = false;
+/** عدّاد إصدار: يزيد مع كل انتهاء طلب (نجاحاً أو فشلاً) فيُعيد رسم المستهلكين حتى لا تعلق «…» بعد فشل. */
+let revision = 0;
 
 /**
  * تخزين محلي لمراجع الجلسة (stale-while-revalidate): عند إعادة فتح التطبيق داخل الجلسة نفسها
@@ -112,6 +114,7 @@ function current(sym: string): Entry | undefined {
 }
 
 function emit() {
+  revision += 1;
   for (const l of listeners) l();
 }
 
@@ -170,12 +173,14 @@ async function drain() {
  * بينما «—» تبقى للرمز الذي فشل جلبه أو لا يقدّمه المزوّد.
  */
 export function dailyRefPending(symbol: string): boolean {
-  const sym = symbol.toUpperCase();
-  if (inflight.has(sym) || queue.includes(sym)) return true;
-  const e = cache.get(sym);
-  if (!e) return true;
-  if (e.ok && e.session != null && sessionKeyAt(serverNowSec(), e.weekendMerge, sym) !== e.session) return true;
-  return false;
+  // «…» فقط لرمز لا إدخال له في المخزن بعد؛ الفشل/المرجع القديم/إعادة المحاولة كلها «—»
+  // (كان `inflight` يُرجع «…» كل دقيقة أثناء إعادة محاولة رمز فاشل فترتجف الخانة).
+  return !cache.has(symbol.toUpperCase());
+}
+
+/** عدّاد إصدار المخزن — يشترك به `useDailyRefs` ليُعيد الرسم عند انتهاء أي طلب (R1). */
+export function dailyRefsRevision(): number {
+  return revision;
 }
 
 function request(symbols: readonly string[]) {
@@ -203,16 +208,20 @@ function snapshot(symbols: readonly string[]): Record<string, number> {
 export function useDailyRefs(symbols: readonly string[]): Record<string, number> {
   const key = symbols.map((s) => s.toUpperCase()).join(',');
   const [refs, setRefs] = useState<Record<string, number>>(() => snapshot(symbols));
+  const [, setRev] = useState(() => revision);
 
   useEffect(() => {
     const list = key ? key.split(',') : [];
-    const update = () =>
+    const update = () => {
+      // يضمن إعادة رسم عند انتهاء الطلب ولو لم تتغير القيم (فشل): وإلا بقيت «…» معلّقة.
+      setRev(revision);
       setRefs((prev) => {
         const next = snapshot(list);
         const keys = Object.keys(next);
         const same = keys.length === Object.keys(prev).length && keys.every((k) => prev[k] === next[k]);
         return same ? prev : next;
       });
+    };
     listeners.add(update);
     update();
     request(list);
