@@ -31,6 +31,7 @@ import {
   type WatchlistSaveErrorCode,
 } from '../chart/watchlistStore';
 import { dailyRefPending, useDailyRefs } from '../chart/dailyRefStore';
+import { ltr } from '../chart/bidi';
 import { PriceFlash } from './PriceFlash';
 import { dailyChange, formatPct, tickDirection, type Direction } from '../chart/dailyChange';
 import { isCryptoSymbol } from '../chart/newsRisk';
@@ -530,7 +531,7 @@ export function WatchlistPanel({
                           tickDir === 'down' && styles.priceDown,
                         ]}
                       >
-                        {price != null ? formatPrice(price, sym) : priceLoading ? '…' : '—'}
+                        {price != null ? ltr(formatPrice(price, sym)) : priceLoading ? '…' : '—'}
                       </Text>
                     </PriceFlash>
                     {chg && pctText ? (
@@ -541,11 +542,10 @@ export function WatchlistPanel({
                           chg.dir === 'down' && styles.chgDown,
                         ]}
                       >
-                        {chg.dir === 'up' ? '▲ ' : chg.dir === 'down' ? '▼ ' : ''}
-                        {pctText}
+                        {ltr(`${chg.dir === 'up' ? '▲ ' : chg.dir === 'down' ? '▼ ' : ''}${pctText}`)}
                       </Text>
                     ) : pctLoading ? <Text style={styles.chg}>…</Text> : null}
-                    {armedText ? <Text style={styles.armedTag}>{armedText}</Text> : null}
+                    {armedText ? <Text style={styles.armedTag}>{ltr(armedText)}</Text> : null}
                   </View>
                 </Pressable>
                 {hoverSym === sym || revealSym === sym ? (

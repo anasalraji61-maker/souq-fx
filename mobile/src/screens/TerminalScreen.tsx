@@ -47,6 +47,7 @@ import { WATCHLIST } from '../chart/watchlist';
 import { ensureWatchlistLoaded, subscribeWatchlist } from '../chart/watchlistStore';
 import { useDailyRefs } from '../chart/dailyRefStore';
 import { dailyChange, formatPct, freshTickRefPrice, isVerifiedTickKind, pctDirection } from '../chart/dailyChange';
+import { ltr } from '../chart/bidi';
 import { DEFAULT_LAYOUT } from '../chart/layoutStore';
 import { formatPrice } from '../chart/math';
 import { chartPipSpec } from '../chart/pipSpec';
@@ -1635,8 +1636,7 @@ export function TerminalScreen() {
                       chg.dir === 'down' && styles.pillChgDown,
                     ]}
                   >
-                    {chg.dir === 'up' ? '▲' : chg.dir === 'down' ? '▼' : ''}
-                    {pctText}
+                    {ltr(`${chg.dir === 'up' ? '▲' : chg.dir === 'down' ? '▼' : ''}${pctText}`)}
                   </Text>
                 ) : null}
               </Pressable>
@@ -1936,7 +1936,7 @@ export function TerminalScreen() {
               </View>
               <View style={styles.desktopOhlc}>
                 <Text style={styles.desktopOhlcLabel}>{t.priceWord}</Text>
-                <Text style={styles.desktopOhlcValue}>{price > 0 && !heroNoRealData ? formatPrice(price, symbol) : '—'}</Text>
+                <Text style={styles.desktopOhlcValue}>{price > 0 && !heroNoRealData ? ltr(formatPrice(price, symbol)) : '—'}</Text>
                 {(() => {
                   // كان `(change_pct ?? 0) >= 0` يطبع «+0.00%» أخضر لسالب الصفر ولأي حركة دون 0.005%،
                   // و«+0.00%» أخضر كذلك **بلا بيانات أصلاً** (السلسلة لم تصل)، ويطبع نسبة السلسلة
@@ -1962,7 +1962,7 @@ export function TerminalScreen() {
                         },
                       ]}
                     >
-                      {pct != null ? formatPct(pct) : '—'}
+                      {pct != null ? ltr(formatPct(pct)) : '—'}
                     </Text>
                   );
                 })()}
@@ -1975,11 +1975,11 @@ export function TerminalScreen() {
                       // chart-r56: `chartPipSpec` — «USDJPYc»/«XAUUSDm» كانت بلا مواصفة فتطبع الفرق خاماً «0.015»؛ و`pipUnit` كرأس الشارت
                       const sp = quoteSpreadPips(symbol, quote.bid, quote.ask, chartPipSpec);
                       // QA65: بلا pip (BTCUSD/المؤشرات) بمنازل **السعر** — `formatPrice(الفرق)` كان «12.500» بجانب «67420.50»
-                      return sp != null ? `${sp.toFixed(1)} ${pipUnit(lang)}` : formatPriceDiff(quote.ask - quote.bid, quote.bid, symbol);
+                      return sp != null ? ltr(`${sp.toFixed(1)} ${pipUnit(lang)}`) : ltr(formatPriceDiff(quote.ask - quote.bid, quote.bid, symbol));
                     })()}{' '}
                     · {t.termBidLabel}{' '}
                     {/* المرجع نفسه للطرفين: نفط حول 100 كان «99.950 / 100.05» */}
-                    {formatPrice(quote.bid, symbol, quote.bid)} · {t.termAskLabel} {formatPrice(quote.ask, symbol, quote.bid)}
+                    {ltr(formatPrice(quote.bid, symbol, quote.bid))} · {t.termAskLabel} {ltr(formatPrice(quote.ask, symbol, quote.bid))}
                   </Text>
                 ) : null}
               </View>
