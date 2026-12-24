@@ -12,8 +12,11 @@ export const colors = {
   accent: '#2DD4BF',
   accentSoft: 'rgba(45, 212, 191, 0.14)',
   bull: '#22C55E',
-  /** DESIGN-PRO §1 `down` — اتجاه السعر فقط (كان #F43F5E وردياً، خارج اللوحة). */
-  bear: '#EF4444',
+  /** DESIGN-PRO §1 `down` — اتجاه السعر فقط (كان #F43F5E وردياً، خارج اللوحة).
+   *  التباين (WCAG 2.1، نصوص عادية ≥4.5:1): #EF4444 كان 4.33 على bgPanel (#162033) — أقل من AA
+   *  على البطاقات، و3.42 على صفّ مختار (selectedFill). #F45B5B يعطي 5.04 على bgPanel و5.79 على bg
+   *  و4.9 على bgElevated، ويبقى أحمر اتجاه واضحاً بجانب أخضر bull. */
+  bear: '#F45B5B',
   warn: '#F59E0B',
   highImpact: '#FB7185',
   dxy: '#38BDF8',

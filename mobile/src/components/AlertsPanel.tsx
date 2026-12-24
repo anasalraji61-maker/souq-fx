@@ -27,6 +27,7 @@ import { formatLocalStamp } from '../localStamp';
 import { isNotOfferedSymbol, isSymbolUnavailableError } from '../providerSymbols';
 import { isRealQuote } from '../chart/dataSource';
 import { formatPrice } from '../chart/math';
+import { ltr } from '../chart/bidi';
 import { confirmDestructive, notify } from '../chart/confirmDestructive';
 import { instrumentSpec, pipsBetween, priceAtPipOffset } from '../positionSize';
 import { chartPipSpec } from '../chart/pipSpec';
@@ -351,7 +352,7 @@ export function AlertsPanel({
   /** «24 pip» / «24 pips» — `pipUnit(lang)` كالشارت والدفتر (الإنجليزية «pips»). */
   const distText = (a: PriceAlert): string | null => {
     const d = formatPips(alertDistancePips(a));
-    return d == null ? null : `${d} ${pipUnit(lang)}`;
+    return d == null ? null : ltr(`${d} ${pipUnit(lang)}`);
   };
 
   /**
