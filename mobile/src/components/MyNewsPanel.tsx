@@ -74,6 +74,11 @@ const COPY = {
   noPerm: { ar: 'فعّل إذن الإشعارات من إعدادات الهاتف ليصلك التنبيه', en: 'Allow notifications in phone settings to get reminders', ku: 'مۆڵەتی ئاگادارکردنەوە لە ڕێکخستنەکانی مۆبایل چالاک بکە' },
   webNote: { ar: 'التنبيهات تعمل على الهاتف فقط', en: 'Reminders work on the phone app only', ku: 'ئاگادارکردنەوە تەنها لە مۆبایل کاردەکات' },
   none: { ar: 'لا أخبار تطابق اختياراتك خلال 7 أيام', en: 'No releases match your picks in the next 7 days', ku: 'هیچ هەواڵێک لەگەڵ هەڵبژاردنەکانت ناگونجێت' },
+  noneHint: {
+    ar: 'وسّع العملات أو نوع الأخبار من «إعداداتي»، أو اختر «متوسطة وعالية».',
+    en: 'Widen currencies or release types in My settings, or allow medium + high.',
+    ku: 'دراوەکان یان جۆری هەواڵ لە ڕێکخستنەکانم فراوانتر بکە، یان «ناوەند و بەرز» هەڵبژێرە.',
+  },
   loading: { ar: 'جارٍ تحميل التقويم…', en: 'Loading the calendar…', ku: 'تەقویم بار دەکرێت…' },
   unavailable: { ar: 'التقويم غير متاح الآن', en: 'Calendar unavailable right now', ku: 'تەقویم ئێستا بەردەست نییە' },
   soon: { ar: 'قريب', en: 'Soon', ku: 'نزیکە' },
@@ -292,7 +297,14 @@ export function MyNewsPanel({ embedded }: { embedded?: boolean }) {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.sm }} nestedScrollEnabled>
+      <ScrollView
+        contentContainerStyle={
+          matches.length === 0 && events !== null && !bad
+            ? { gap: spacing.sm, paddingBottom: spacing.sm, flexGrow: 1, justifyContent: 'center' }
+            : { gap: spacing.sm, paddingBottom: spacing.sm }
+        }
+        nestedScrollEnabled
+      >
         {editing ? (
           <View style={styles.settings}>
             <Text style={[styles.label, { textAlign: align }]}>{COPY.ccys[k]}</Text>
@@ -331,7 +343,19 @@ export function MyNewsPanel({ embedded }: { embedded?: boolean }) {
         ) : bad && events === null ? (
           <Text style={[styles.dim, { textAlign: align }]}>{COPY.unavailable[k]}</Text>
         ) : matches.length === 0 ? (
-          <Text style={styles.empty}>{COPY.none[k]}</Text>
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyMark}>◷</Text>
+            <Text style={[styles.emptyTitle, { textAlign: align }]}>{COPY.none[k]}</Text>
+            <Text style={[styles.emptyHint, { textAlign: align }]}>{COPY.noneHint[k]}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={COPY.settings[k]}
+              onPress={() => setEditing(true)}
+              style={styles.emptyBtn}
+            >
+              <Text style={styles.emptyBtnText}>{`⚙ ${COPY.settings[k]}`}</Text>
+            </Pressable>
+          </View>
         ) : (
           matches.slice(0, 12).map((e) => {
             const high = e.impact === 'high';
@@ -414,6 +438,29 @@ const styles = StyleSheet.create({
   evTitle: { color: colors.text, fontSize: 12.5, fontWeight: '600', lineHeight: 18 },
   dim: { color: colors.textDim, fontSize: 11.5 },
   warn: { color: colors.warn, fontSize: 11.5 },
-  empty: { color: colors.textDim, fontSize: 11.5, textAlign: 'center', paddingVertical: spacing.lg },
+  emptyBox: {
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
+    backgroundColor: colors.bgElevated,
+  },
+  emptyMark: { color: colors.textDim, fontSize: 24, fontWeight: '500' },
+  emptyTitle: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
+  emptyHint: { color: colors.textDim, fontSize: 11.5, lineHeight: 17, maxWidth: 280 },
+  emptyBtn: {
+    marginTop: 4,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bgPanel,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  emptyBtnText: { color: colors.text, fontSize: 12, fontWeight: '600' },
   edu: { color: colors.textDim, fontSize: 10.5, marginTop: 4 },
 });
