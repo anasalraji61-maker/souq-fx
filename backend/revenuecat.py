@@ -14,6 +14,7 @@ Store products must be named like the Stripe prices: matrix_basic_monthly / matr
 from __future__ import annotations
 
 import json
+import plans
 import logging
 import os
 import re
@@ -52,9 +53,11 @@ def configured() -> bool:
 
 
 def mobile_config() -> dict[str, Any]:
+    """Public SDK keys for the app. Never enabled while plan enforcement is off (M1): selling a plan
+    that grants nothing (all limits stay unlimited) is disabled until the admin turns it on."""
     ios, android = _env("REVENUECAT_IOS_KEY"), _env("REVENUECAT_ANDROID_KEY")
     return {
-        "enabled": configured() and bool(ios or android),
+        "enabled": configured() and bool(ios or android) and plans.enforcement_on(),
         "ios_key": ios or None,
         "android_key": android or None,
         "products": PRODUCT_KEYS,

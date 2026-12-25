@@ -18,6 +18,9 @@ WHSEC = "whsec_test_secret_123"
 
 @pytest.fixture()
 def billing(monkeypatch):
+    # M1: Stripe checkout/config only sell while plan_enforcement=1 — the billing tests run in that state.
+    prev_enforcement = plans.get_setting("plan_enforcement")
+    plans.set_setting("plan_enforcement", "1")
     monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_dummy")
     monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", WHSEC)
     monkeypatch.setenv("PUBLIC_BASE_URL", "https://matrix.test")
@@ -38,7 +41,10 @@ def billing(monkeypatch):
         return Obj(url="https://checkout.stripe.test/c/" + uuid.uuid4().hex[:6])
 
     monkeypatch.setattr(stripe.checkout.Session, "create", staticmethod(sess))
-    return calls
+    try:
+        yield calls
+    finally:
+        plans.set_setting("plan_enforcement", prev_enforcement if prev_enforcement is not None else "0")
 
 
 def _register(c):

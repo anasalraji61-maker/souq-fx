@@ -63,8 +63,14 @@ def _plan(client, token):
 
 
 def test_mobile_config_public(client):
-    cfg = client.get("/api/billing/mobile-config").json()
-    assert cfg["enabled"] is True and cfg["ios_key"] == "appl_public" and cfg["products"]["pro"] == "matrix_pro_monthly"
+    # M1: the purchase surface is only enabled while plan_enforcement=1.
+    assert client.get("/api/billing/mobile-config").json()["enabled"] is False
+    plans.set_setting("plan_enforcement", "1")
+    try:
+        cfg = client.get("/api/billing/mobile-config").json()
+        assert cfg["enabled"] is True and cfg["ios_key"] == "appl_public" and cfg["products"]["pro"] == "matrix_pro_monthly"
+    finally:
+        plans.set_setting("plan_enforcement", "0")
 
 
 def test_auth_required(client):

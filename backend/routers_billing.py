@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 import mailer
+import plans
 import revenuecat
 import stripe_billing
 from core.auth import _auth_user
@@ -18,7 +19,9 @@ def _base(request: Request) -> str:
 
 @router.get("/api/billing/config")
 def billing_config():
-    return {"enabled": stripe_billing.configured(), "test_mode": stripe_billing.test_mode() if stripe_billing.configured() else None}
+    # M1: Stripe is only "on" for selling when plans are actually enforced (plan_enforcement=1).
+    enabled = stripe_billing.configured() and plans.enforcement_on()
+    return {"enabled": enabled, "test_mode": stripe_billing.test_mode() if enabled else None}
 
 
 class CheckoutBody(BaseModel):
@@ -28,6 +31,9 @@ class CheckoutBody(BaseModel):
 @router.post("/api/billing/checkout")
 def billing_checkout(body: CheckoutBody, request: Request, user: dict | None = Depends(_auth_user)):
     if not stripe_billing.configured():
+        raise HTTPException(status_code=503, detail="billing_unavailable")
+    if not plans.enforcement_on():
+        # M1: no selling while plan limits are off (the buyer would get no plan difference).
         raise HTTPException(status_code=503, detail="billing_unavailable")
     if not user:
         raise HTTPException(status_code=401, detail="login_required")
