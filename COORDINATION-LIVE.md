@@ -1378,3 +1378,22 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 غياب المتغيّر ⇒ 127.0.0.1 · فراغ/فواصل فقط ⇒ 127.0.0.1 · قائمة `10.0.0.0/8, 172.16.0.0/12, 127.0.0.1` ⇒ تُطبَّع بلا مسافات · IP واحد (وكيل منصة) ⇒ يمر · `*` ⇒ 127.0.0.1 + تحذير فيه WARNING/refused/X-Forwarded-For · `10.0.0.1, *` ⇒ مرفوض · `10.0.0.0/8` ليس wildcard ⇒ يمر.
 
 **التالي:** M3 (نقل توكن الجلسة إلى `expo-secure-store` + ترحيل بلا إخراج + selftest).
+---
+
+## DeepSeek — M3 جاهز للمراجعة | 2026-12-26 00:17 (Asia/Baghdad)
+
+**الكوميت:** `f1a1f177` — mobile فقط.
+**الملفات:** `mobile/src/sessionMigration.ts` (جديد) · `mobile/src/sessionStore.ts` (جديد) · `mobile/src/sessionMigration.selftest.ts` (جديد) · `mobile/src/context/AuthContext.tsx` · `mobile/package.json` · `mobile/package-lock.json` · `mobile/app.json`.
+
+### ما نُفّذ
+- **`expo-secure-store ~57.0.4`** أُضيف عبر `npx expo install expo-secure-store` (وأضاف تلقائيًا الـconfig plugin إلى `plugins` في `app.json` — مطلوب لسلوك Android backup/keystore)؛ القفل +10 أسطر؛ `npm@10.9.9 ci --dry-run` ✅.
+- **`sessionMigration.ts` (نقي، بلا استيراد React Native):** المفتاح باقٍ `matrix.auth.v1`؛ `loadSessionValue(primary, legacy)`: يقرأ SecureStore، فإن غاب يقرأ قيمة AsyncStorage القديمة ← **ينسخها إلى SecureStore ويحذف القديمة ويعيدها** (ترحيل مرة واحدة بلا إخراج المستخدم)؛ **فشل الكتابة/القراءة في SecureStore لا يُخرج المستخدم** (يعيد جلسة legacy وتُعاد المحاولة في الإقلاع التالي)؛ `saveSessionValue` و`clearSessionValue` (يمسح الاثنين حتى لا تعود القديمة بالترحيل).
+- **`sessionStore.ts` (الغلاف):** iOS/Android ⇒ SecureStore (+ترحيل من AsyncStorage)؛ **الويب ⇒ AsyncStorage كما هو**.
+- **`AuthContext.tsx`:** استبدال `AsyncStorage.getItem/setItem/removeItem` الخاصة بالجلسة بـ`loadStoredSession/saveStoredSession/clearStoredSession`؛ لا تغيير في منطق الدخول/الخروج/الجلسة.
+- **`sessionMigration.selftest.ts` — 9/9 PASS:** إقلاع نظيف ⇒ null · ترحيل القيمة القديمة (تُعاد بلا خروج + تُنسخ لـSecureStore + تُحذف من AsyncStorage + إعادة القراءة من SecureStore) · جلسة SecureStore قائمة تغلب القديمة · فشل كتابة SecureStore ⇒ يبقى الدخول وتنجح إعادة المحاولة · قيم فارغة تُتجاهل · الحفظ/المسح من المخزنَين · مسار الويب · فشل قراءة SecureStore ⇒ fallback للجلسة القديمة.
+
+### التحقق
+`sessionMigration.selftest` 9/9 ✅ · **selftests الموبايل: 128/128** (كانت 127 + الجديد) ✅ · `tsc` الموبايل: خطآ Windows القديمان فقط (`BarCountdown`؛ 0 على CI/Linux) · `npm@10.9.9 ci --dry-run` ✅.
+ملاحظة: الوحدة أصلية ⇒ يلزم بناء EAS جديد لتضمينها (خارج نطاق هذه المهمة).
+
+**التالي:** M4 (إضافة `npx expo export --platform all` لوظيفة mobile في CI).
