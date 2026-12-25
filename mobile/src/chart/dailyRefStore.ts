@@ -181,10 +181,6 @@ export function dailyRefPending(symbol: string): boolean {
   return !cache.has(symbol.toUpperCase());
 }
 
-/** عدّاد إصدار المخزن — يشترك به `useDailyRefs` ليُعيد الرسم عند انتهاء أي طلب (R1). */
-export function dailyRefsRevision(): number {
-  return revision;
-}
 
 function request(symbols: readonly string[]) {
   const now = Date.now();
