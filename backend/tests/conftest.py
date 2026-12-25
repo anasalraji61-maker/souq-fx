@@ -18,6 +18,10 @@ import pytest
 
 # tests register many accounts from the same client address
 os.environ.setdefault("MATRIX_REGISTER_PER_HOUR", "1000000")
+# The suite issues thousands of /api/* requests from the same TestClient address in a minute. The
+# production default is 600/min (api_hardening), so raise it for tests only — before main.py is
+# imported and reads it into the middleware limiter.
+os.environ.setdefault("API_RATE_LIMIT_PER_MIN", "1000000")
 
 
 @pytest.fixture(autouse=True)

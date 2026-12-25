@@ -67,6 +67,30 @@ def _voice(lang: str):
     return v
 
 
+def _digest(clean: str, lang: str) -> str:
+    """Cache key for a narration text/voice pair (single source of truth for both helpers)."""
+    return hashlib.sha256(f"piper|{VOICES[lang]}|{clean}".encode("utf-8")).hexdigest()[:32]
+
+
+def cached(text: str, cache_dir: Path) -> Path | None:
+    """Existing generated audio for this text, or None. No synthesis and no new cost.
+
+    Used by `/api/academy/tts` before taking the daily quota so replaying cached narration is free.
+    """
+    clean = (text or "").strip()
+    if not clean:
+        return None
+    lang = language_of(clean)
+    if lang not in VOICES:
+        return None
+    digest = _digest(clean, lang)
+    for ext in (".mp3", ".wav"):
+        hit = cache_dir / f"{digest}{ext}"
+        if hit.exists() and hit.stat().st_size > 0:
+            return hit
+    return None
+
+
 def synthesize(text: str, cache_dir: Path) -> Path:
     """Narration file for `text` (cached by content). Raises RuntimeError when no voice fits the text."""
     clean = (text or "").strip()
@@ -75,7 +99,7 @@ def synthesize(text: str, cache_dir: Path) -> Path:
     lang = language_of(clean)
     if not available(lang):
         raise RuntimeError(f"no local voice for {lang}")
-    digest = hashlib.sha256(f"piper|{VOICES[lang]}|{clean}".encode("utf-8")).hexdigest()[:32]
+    digest = _digest(clean, lang)
     cache_dir.mkdir(parents=True, exist_ok=True)
     for ext in (".mp3", ".wav"):
         hit = cache_dir / f"{digest}{ext}"

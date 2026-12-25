@@ -68,6 +68,31 @@ def resolve_voice_id() -> str:
         return _voice_cache
 
 
+def _cache_path(clean: str, vid: str) -> Path:
+    """Cache file for a narration text/voice pair (single source of truth for the hash key)."""
+    model = os.getenv("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2")
+    digest = hashlib.sha256(f"{vid}|{model}|{clean}".encode("utf-8")).hexdigest()[:32]
+    return CACHE_DIR / f"{digest}.mp3"
+
+
+def cached(text: str, voice_id: str | None = None) -> Path | None:
+    """Existing cached MP3 for this text/voice, or None. No provider call and no new cost.
+
+    Used by `/api/academy/tts` before taking the daily quota so replaying cached narration is free.
+    """
+    clean = (text or "").strip()
+    if not clean or not configured():
+        return None
+    try:
+        vid = (voice_id or resolve_voice_id()).strip()
+    except Exception:  # noqa: BLE001 — voice lookup failure means "not cached"; synthesize will report it
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9]{10,40}", vid):
+        return None
+    out = _cache_path(clean, vid)
+    return out if out.exists() and out.stat().st_size > 0 else None
+
+
 def synthesize(text: str, voice_id: str | None = None) -> Path:
     """Convert narration text to MP3; cache by hash."""
     key = _api_key()
@@ -82,8 +107,7 @@ def synthesize(text: str, voice_id: str | None = None) -> Path:
     if not re.fullmatch(r"[A-Za-z0-9]{10,40}", vid):
         raise ValueError("bad voice id")
     model = os.getenv("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2")
-    digest = hashlib.sha256(f"{vid}|{model}|{clean}".encode("utf-8")).hexdigest()[:32]
-    out = CACHE_DIR / f"{digest}.mp3"
+    out = _cache_path(clean, vid)
     if out.exists() and out.stat().st_size > 0:
         return out
 

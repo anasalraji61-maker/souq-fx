@@ -7,6 +7,7 @@ is still reported.
 """
 from __future__ import annotations
 
+import os
 import sqlite3
 import time
 from typing import Any
@@ -28,7 +29,15 @@ LIMITS: dict[str, dict[str, int | None]] = {
     "vip": {"charts": 4, "indicators_per_chart": None, "watchlists": None, "watchlist_symbols": None, "alerts": None, "ai_daily": 300},
 }
 # Hard safety caps that apply even when enforcement is off (abuse / cost protection).
-HARD_CAPS = {"alerts": 50, "ai_daily": 300}
+# The two academy caps guard the expensive routes (LLM interruption + ElevenLabs/Piper narration):
+# each route has its own independent daily counter (see route_take); env can override them.
+HARD_CAPS = {"alerts": 50, "ai_daily": 300, "academy_interrupt_daily": 300, "academy_tts_daily": 100}
+
+# Env overrides for the academy daily caps (absent/invalid/negative -> HARD_CAPS default; 0 = no cap).
+ROUTE_CAP_ENV = {
+    "academy_interrupt_daily": "MATRIX_ACADEMY_INTERRUPT_DAILY",
+    "academy_tts_daily": "MATRIX_ACADEMY_TTS_DAILY",
+}
 
 DEFAULT_PAYMENT_INSTRUCTIONS = (
     "للاشتراك: حوّل قيمة الباقة عبر زين كاش أو FIB، ثم أرسل اسم المستخدم وصورة التحويل إلى بريد الدعم. "
@@ -75,6 +84,16 @@ def migrate(c: sqlite3.Connection) -> None:
             day TEXT NOT NULL,
             n INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY(owner, day)
+        )"""
+    )
+    # Independent daily counters for other expensive routes (academy interruption / narration).
+    c.execute(
+        """CREATE TABLE IF NOT EXISTS route_usage (
+            kind TEXT NOT NULL,
+            owner TEXT NOT NULL,
+            day TEXT NOT NULL,
+            n INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY(kind, owner, day)
         )"""
     )
 
@@ -290,4 +309,63 @@ def ai_used_today(owner: str) -> int:
     with db._conn() as c:
         _ensure(c)
         row = c.execute("SELECT n FROM ai_usage WHERE owner=? AND day=?", (owner, _today())).fetchone()
+    return int(row["n"]) if row else 0
+
+
+# ---------------------------------------------------------------------------------------------
+# Daily caps for the other expensive routes (one independent counter per route)
+
+
+def route_daily_cap(kind: str) -> int:
+    """Daily cap for a route counter: MATRIX_* env override, else the HARD_CAPS default.
+
+    ``<= 0`` disables the cap (matching RateLimiter's ``limit <= 0`` semantics).
+    """
+    raw = (os.getenv(ROUTE_CAP_ENV.get(kind, ""), "") or "").strip()
+    if raw:
+        try:
+            value: int | None = int(raw)
+        except ValueError:
+            value = None
+        if value is not None and value >= 0:
+            return value
+    return int(HARD_CAPS.get(kind, 0))
+
+
+def route_take(kind: str, owner: str) -> tuple[bool, int]:
+    """Count one call of an expensive route for today. Returns ``(allowed, used_after)``.
+
+    Each route has its own independent daily counter; the caller must NOT call this for a cached
+    response (cached audio/text costs nothing and must not consume the user's daily allowance).
+    A blocked call is not counted and a rejected request never extends the allowance.
+    """
+    cap = route_daily_cap(kind)
+    day = _today()
+    with db._conn() as c:
+        _ensure(c)
+        c.execute("BEGIN IMMEDIATE")
+        row = c.execute(
+            "SELECT n FROM route_usage WHERE kind=? AND owner=? AND day=?", (kind, owner, day)
+        ).fetchone()
+        used = int(row["n"]) if row else 0
+        if cap > 0 and used >= cap:
+            return False, used
+        c.execute(
+            "INSERT INTO route_usage(kind, owner, day, n) VALUES(?,?,?,1) "
+            "ON CONFLICT(kind, owner, day) DO UPDATE SET n=n+1",
+            (kind, owner, day),
+        )
+        c.execute(
+            "DELETE FROM route_usage WHERE day<?",
+            (time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 86400)),),
+        )
+    return True, used + 1
+
+
+def route_used_today(kind: str, owner: str) -> int:
+    with db._conn() as c:
+        _ensure(c)
+        row = c.execute(
+            "SELECT n FROM route_usage WHERE kind=? AND owner=? AND day=?", (kind, owner, _today())
+        ).fetchone()
     return int(row["n"]) if row else 0

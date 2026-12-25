@@ -3330,26 +3330,72 @@ def academy_audio_file(file_id: str):
     raise HTTPException(status_code=404, detail="audio not found")
 
 
+def _quota_owner(user: dict | None, key: str | None, request: Request | None) -> str:
+    """Owner of a daily cost counter: account first, then install id, then client IP (same as ai_ask)."""
+    uid = user["user_id"] if user else None
+    return f"u{uid}" if uid else (f"k{key}" if key else f"ip{request.client.host if request and request.client else '?'}")
+
+
 @app.post("/api/academy/tts")
-def academy_tts(body: AcademyTtsRequest):
-    """Narration audio: ElevenLabs when it is configured (paid, best quality), otherwise — or when it fails
-    (no credit, provider down) — the free voice on this server (Piper). 503 when neither can speak the text."""
+def academy_tts(
+    body: AcademyTtsRequest,
+    user: dict | None = Depends(_auth_user),
+    key: str | None = Depends(_install_key),
+    request: Request = None,  # type: ignore[assignment]
+):
+    """Narration audio: ElevenLabs when configured (paid, best quality), otherwise — or when it fails
+    — the free voice on this server (Piper). 503 when neither can speak the text.
+
+    Cost guard: audio already in the cache is returned WITHOUT touching the daily counter (replaying a
+    lesson is free). A new synthesis takes one unit of the independent `academy_tts_daily` counter
+    (owner: account -> install id -> IP); over the cap -> 429. Text length is capped at 5000 chars by
+    `AcademyTtsRequest` (422 beyond that)."""
+    lang_tts = local_tts.language_of(body.text)
+
+    # 1) Cached audio costs nothing: serve it before any counter logic (and before any provider call).
+    if tts.configured():
+        hit = tts.cached(body.text, body.voice_id)
+        if hit is not None:
+            return {
+                "ok": True,
+                "audio_url": f"/api/academy/audio/{hit.stem}",
+                "voice_id": body.voice_id or tts.resolve_voice_id(),
+                "provider": "elevenlabs",
+                "cached": True,
+            }
+    if local_tts.available(lang_tts):
+        hit = local_tts.cached(body.text, tts.CACHE_DIR)
+        if hit is not None:
+            return {"ok": True, "audio_url": f"/api/academy/audio/{hit.stem}", "voice_id": None, "provider": "local", "cached": True}
+
+    if not tts.configured() and not local_tts.available(lang_tts):
+        raise HTTPException(status_code=503, detail="voice not configured")
+
+    # 2) New synthesis: one unit from this route's own daily counter.
+    owner = _quota_owner(user, key, request)
+    allowed, _used = plans.route_take("academy_tts_daily", owner)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail={"error": "plan_limit", "limit": "academy_tts_daily", "max": plans.route_daily_cap("academy_tts_daily")},
+        )
+
     if tts.configured():
         try:
             path = tts.synthesize(body.text, body.voice_id)
             return {
                 "ok": True,
                 "audio_url": f"/api/academy/audio/{path.stem}",
-                # الصوت المستعمل فعلاً (كان الافتراضي دائماً ولو طُلب غيره؛ والافتراضي مخزَّن بعد `synthesize`)
+                # الصوت المستخدم فعلاً (كان الافتراضي دائماً ولو طُلب غيره؛ والافتراضي مخزَّن بعد `synthesize`)
                 "voice_id": body.voice_id or tts.resolve_voice_id(),
                 "provider": "elevenlabs",
             }
         except Exception as exc:  # noqa: BLE001
             # نصّ ردّ المزوّد لا يُعاد للعميل المجهول (قد يحمل تفاصيل الحساب) — يُسجَّل فقط
             print(f"[tts] {exc}")
-            if not local_tts.available(local_tts.language_of(body.text)):
+            if not local_tts.available(lang_tts):
                 raise HTTPException(status_code=502, detail="tts provider error") from exc
-    if not local_tts.available(local_tts.language_of(body.text)):
+    if not local_tts.available(lang_tts):
         raise HTTPException(status_code=503, detail="voice not configured")
     try:
         path = local_tts.synthesize(body.text, tts.CACHE_DIR)
@@ -3360,11 +3406,25 @@ def academy_tts(body: AcademyTtsRequest):
 
 
 @app.post("/api/academy/interrupt")
-def academy_interrupt(body: TeacherInterrupt):
+def academy_interrupt(
+    body: TeacherInterrupt,
+    user: dict | None = Depends(_auth_user),
+    key: str | None = Depends(_install_key),
+    request: Request = None,  # type: ignore[assignment]
+):
     lec = get_lecture(body.school_id, body.lecture_id)
     if not lec:
         # كان 200 بجسم خطأ — كبقية مسارات الأكاديمية الآن
         raise HTTPException(status_code=404, detail="lecture not found")
+
+    # Independent daily counter for this route (LLM-backed). An unknown lecture (404 above) was not counted.
+    owner = _quota_owner(user, key, request)
+    allowed, _used = plans.route_take("academy_interrupt_daily", owner)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail={"error": "plan_limit", "limit": "academy_interrupt_daily", "max": plans.route_daily_cap("academy_interrupt_daily")},
+        )
 
     seg_title = "المقطع الحالي"
     seg_text = ""
@@ -3528,7 +3588,7 @@ def ai_ask(
     `win_probability` يبقى بالشكل (null) توافقاً مع العملاء القدامى. وعند سلسلة demo البذرية (المزوّد
     متعذّر) لا دخول/وقف/هدف ولا اتجاه: كانت تُشتق من شموع مختلَقة وتُعرض كسيناريو على سعر حقيقي."""
     uid = user["user_id"] if user else None
-    owner = f"u{uid}" if uid else (f"k{key}" if key else f"ip{request.client.host if request and request.client else '?'}")
+    owner = _quota_owner(user, key, request)
     ai_limit = plans.effective_limits(plans.user_plan(uid)["plan"]).get("ai_daily")
     allowed, _used = plans.ai_take(owner, ai_limit)
     if not allowed:

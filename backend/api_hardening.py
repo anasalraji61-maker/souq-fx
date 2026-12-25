@@ -15,6 +15,10 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
 _ENV_RATE_LIMIT = "API_RATE_LIMIT_PER_MIN"
+# Default per-IP limit per minute for /api/*. It used to be 100000 (effectively no limit): an
+# anonymous client could exhaust provider/LLM credit. 600/min keeps normal browsing + polling of
+# several charts and watchlists comfortable while stopping abuse; API_RATE_LIMIT_PER_MIN overrides.
+DEFAULT_RATE_LIMIT_PER_MIN = 600
 
 
 class RateLimiter:
@@ -47,11 +51,11 @@ class RateLimiter:
         self._hits.clear()
 
 
-def limit_from_env(default: int = 100000) -> int:
+def limit_from_env(default: int = DEFAULT_RATE_LIMIT_PER_MIN) -> int:
     """Read the per-minute limit from the environment.
 
-    Falls back to ``default`` when the variable is missing, not an integer, or
-    negative.
+    Falls back to ``default`` (600/min: abuse protection, not "no limit") when the variable is
+    missing, not an integer, or negative. ``<= 0`` disables limiting (see ``RateLimiter``).
     """
     raw = os.getenv(_ENV_RATE_LIMIT)
     if raw is None:
