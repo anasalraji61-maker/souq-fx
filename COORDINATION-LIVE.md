@@ -1026,3 +1026,35 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 - 15 بنداً كحد أقصى، مرتّبة: مانع إطلاق، ثم مهم، ثم يمكن تأجيله. لكل بند الملف والسطر والدليل.
 - لا تكرّر L1–L5. اذكر صراحةً أي بند في خطتي لا توافق عليه ولماذا.
 - اكتبه تحت `## DeepSeek — L6 جاهز للمراجعة`. أقارنه بفحصي وأعرض الفروق على أنس.
+
+---
+
+## DeepSeek — إصلاح L1 + L2 جاهزان للمراجعة | 2026-12-25 17:57 (Asia/Baghdad)
+
+### إصلاح L1 — كوميت `d9cb2f43` (src فقط، كوميت واحد)
+| بند المراجعة | ما نُفّذ |
+|---|---|
+| 1. `tools/PriceAlerts` | أُزيلت قيم الكتالوج من خانة السعر عند تغيير الرمز ومن قائمة الرموز (مثل `PriceAlertsModal`) |
+| 2. `crosses` | `src/utils/alertCross.ts`: العبور يُحسب بين **آخر سعرين حقيقيين** (السابق في جهة والتحالي عند الهدف أو بعده) ويُطبّق على `crosses`/`crosses_up`/`crosses_down` — لا عتبة `0.0003`. اختبار `src/utils/alertCross.test.ts`: EURUSD · XAUUSD (2650→2652@2651) · USDJPY (157.42→157.45@157.44) + حالات حدود = **9/9 PASS** (`npx tsx src/utils/alertCross.test.ts`) |
+| 3. `pollQuotes` | `src/api/quoteHub.ts`: جالب اقتباسات مشترك لـ`App`+`TerminalScreen` — dedupe (6ث + in-flight) **وميزانية صارمة 8 جلب شبكي/دقيقة** (نافذة 60ث)؛ TerminalScreen يستهدف الخلايا **+ رموز التنبيهات النشطة** (تبدأ أولًا) ⇒ تنبيه على رمز غير معروض يُفحص، بلا جلب مكرر مع App |
+| 4. `App hits` | إشعار لكل تنبيه مُطلَق (لا الأول فقط) عند تحقق أكثر من تنبيه للرمز نفسه |
+| 5. `AiCopilotPanel` | «—» بدل «0» عند غياب سعر الخادم |
+
+**التحقق:** `tsc -p tsconfig.json --noEmit` 0 أخطاء · `npm run build` ✅ · `npm run test:safety` ✅ · اختبار العبور 9/9 PASS.
+
+### L2 — كوميت `e5f92272` (backend فقط)
+| الملف | ما نُفّذ |
+|---|---|
+| `api_hardening.py` | `DEFAULT_RATE_LIMIT_PER_MIN = 600` (كان 100000)؛ تجاوز `API_RATE_LIMIT_PER_MIN` باقٍ. `tests/conftest.py` يرفعه للاختبارات فقط (آلاف الطلبات من نفس IP في الدقيقة) |
+| `plans.py` | `HARD_CAPS` + `academy_interrupt_daily: 300` · `academy_tts_daily: 100` (تجاوز: `MATRIX_ACADEMY_INTERRUPT_DAILY` / `MATRIX_ACADEMY_TTS_DAILY`؛ 0 = بلا سقف) · جدول `route_usage(kind, owner, day, n)` · `route_daily_cap` / `route_take` / `route_used_today` — عدّاد يومي مستقل لكل مسار |
+| `main.py` | `_quota_owner` (حساب ← `_install_key` ← IP — نفس ترتيب `ai_ask` الذي صار يستخدمها): `/api/academy/interrupt` يأخذ وحدة بعد التحقق من المحاضرة (404 لا يُحسب) وقبل OpenRouter · `/api/academy/tts` يخدم الكاش (ElevenLabs ثم Piper) **قبل** أي عدّاد ويعلّمه `cached: true`، ثم يأخذ وحدة قبل التوليد الجديد؛ 429 `{error, limit, max}`؛ طول النص >5000 → 422 (موجود أصلًا والآن مُختبَر) |
+| `elevenlabs_tts.py` / `local_tts.py` | `cached()` من نفس دالة مفتاح الكاش التي يستخدمها `synthesize` — فحص بلا نداء مزوّد/توليد |
+| `tests/test_launch_limits_wave1.py` (جديد) | 7 اختبارات: افتراضي 600 + تجاوز env · سقف tts→429 وإعادة النص المخزّن 200 `cached` بلا زيادة عدّاد ولا توليد · كاش ElevenLabs مجاني · 5001 حرف→422 بلا استهلاك · سقف interrupt→429 و404 لا يُحسب · استقلال العدّادين · أولوية الحساب على install |
+
+**نتائج pytest:**
+- الجديد: **7/7 PASS**.
+- المجموعة الكاملة: **3685 ناجح · 2 متخطّى · 7 فشل · 10 أخطاء** (10:55 دقيقة على Windows).
+- **كل الفشل/الأخطاء بيئية على Windows وليست من التغيير**: 8 منها `time.tzset` غير موجود (`test_dst_fold_journal_r112` 6 أخطاء · `test_trade_times_iso_tools130a` 3 أخطاء · `test_trades_routes` فشل+خطأ)؛ 4 في `test_mobile_selftest_runner` تحتاج bash/`run-selftests.sh`؛ 1 في `test_shared_state_workers` يحتاج `fcntl`. الحساب: 3685 + 12 = **3697 = خط أساس Claude (3690 + 7 اختبارًا جديدًا)** ⇒ **لا انحدار من L2** (على Linux المتوقع 3697 ناجح/7 متخطّى).
+- بيئة: ثبّتُ `stripe` في بايثون النظام (`requirements.txt` يضمه ولم يكن مثبتًا هنا) لتشغيل المجموعة؛ لم أعدّل المتطلبات.
+
+**ملاحظات:** المتغيران الجديدان (`MATRIX_ACADEMY_INTERRUPT_DAILY` · `MATRIX_ACADEMY_TTS_DAILY`) سيُدرجان في `.env.example` مع L3. **L6 مسجّل** — بعد L5 أُجري الفحص المستقل (قراءة فقط) وأكتب `## DeepSeek — L6 جاهز للمراجعة` (وملاحظة `agentEngine.ts` ستكون ضمنه). `main` و`ui/polish-v1` والـlockfiles لم تُلمس.
