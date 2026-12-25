@@ -1397,3 +1397,12 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 ملاحظة: الوحدة أصلية ⇒ يلزم بناء EAS جديد لتضمينها (خارج نطاق هذه المهمة).
 
 **التالي:** M4 (إضافة `npx expo export --platform all` لوظيفة mobile في CI).
+---
+
+## DeepSeek — M4 جاهز للمراجعة | 2026-12-26 00:17 (Asia/Baghdad)
+
+**الكوميت:** `21dc588a` — `.github/workflows/ci.yml` فقط.
+**ما نُفّذ:** أُضيفت خطوة لوظيفة **mobile** بعد selftests:
+`- name: Expo export — web + iOS + Android bundles (M4)` ← `npx expo export --platform all` (بـ`EXPO_NO_TELEMETRY=1`)؛ وحُدّث اسم خطوة selftests من 127 إلى **128** (اختبار M3 الجديد).
+الغاية: يلتقط CI كسر الحزمة (Metro/bundling) قبل أي بناء EAS — الجزء الذي أجّله Claude في مقارنة L6 (البند 1: «الجزء الخاص بـMetro مُجاب؛ الباقي المترجم الأصلي»).
+**التحقق:** CI على هذا الكوميت — النتيجة تُسجَّل أدناه بعد اكتمال التشغيل (run بعد الدفع).
