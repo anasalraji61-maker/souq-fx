@@ -1,0 +1,49 @@
+"""M2 (Claude review): forwarded_allow_ips comes from the environment.
+
+default 127.0.0.1 (Caddy/nginx on the same host), an explicit proxy list is honoured, and '*' is
+refused with a clear warning (trusting every proxy lets a client spoof X-Forwarded-For and bypass
+every per-IP rate/quota limit).
+"""
+from __future__ import annotations
+
+import run_api
+
+
+def test_default_is_localhost_when_env_absent(monkeypatch):
+    monkeypatch.delenv("MATRIX_FORWARDED_ALLOW_IPS", raising=False)
+    assert run_api.forwarded_allow_ips_from_env() == "127.0.0.1"
+
+
+def test_blank_env_falls_back_to_localhost(monkeypatch):
+    monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", "  ,   ")
+    assert run_api.forwarded_allow_ips_from_env() == "127.0.0.1"
+
+
+def test_env_list_is_honoured(monkeypatch):
+    monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", "10.0.0.0/8, 172.16.0.0/12, 127.0.0.1")
+    assert run_api.forwarded_allow_ips_from_env() == "10.0.0.0/8,172.16.0.0/12,127.0.0.1"
+
+
+def test_single_platform_proxy_ip_is_honoured(monkeypatch):
+    monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", "100.64.0.10")
+    assert run_api.forwarded_allow_ips_from_env() == "100.64.0.10"
+
+
+def test_wildcard_is_refused_with_warning(monkeypatch, capsys):
+    monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", "*")
+    assert run_api.forwarded_allow_ips_from_env() == "127.0.0.1"
+    err = capsys.readouterr().err
+    assert "WARNING" in err and "refused" in err and "X-Forwarded-For" in err
+
+
+def test_wildcard_among_entries_is_refused(monkeypatch, capsys):
+    monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", "10.0.0.1, *")
+    assert run_api.forwarded_allow_ips_from_env() == "127.0.0.1"
+    err = capsys.readouterr().err
+    assert "WARNING" in err and "refused" in err
+
+
+def test_star_only_matches_exactly(monkeypatch):
+    # A CIDR like 10.0.0.0/8 is not a wildcard and is passed through unchanged.
+    monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", "10.0.0.0/8")
+    assert run_api.forwarded_allow_ips_from_env() == "10.0.0.0/8"
