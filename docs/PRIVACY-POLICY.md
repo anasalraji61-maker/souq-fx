@@ -1,174 +1,87 @@
-# MATRIX — سياسة الخصوصية / Privacy Policy (مسودة للنشر)
+# MATRIX — سياسة الخصوصية / Privacy Policy
 
-> **لمن يراجع (أنس)**: هذا نصّ الصفحة التي يطلب المتجران رابطها (`STORE-PRIVACY.md` §5 بند 1). كل جملة فيه
-> مأخوذة من الكود بتاريخ 2026-09-25 (المراجع بالجدول آخر الملف) لا من وصف الميزات. قبل النشر:
-> 1. املأ الخانات بين معقوفين: **[اسم الناشر]**، **[بريد الخصوصية]**، **[تاريخ السريان]**.
-> 2. انشر القسمين (العربي والإنجليزي) كصفحة عامة **https** (GitHub Pages أو صفحة على نطاق الخادم) — والرابط نفسه
->    يوضع بخانة Privacy Policy URL بالمتجرَين.
-> 3. قرّر تصنيف OpenRouter (`STORE-PRIVACY.md` §2) — النصّ أدناه يذكره صراحةً بالاسم، وهو الخيار المحافظ.
-> 4. سطر سجلّات الخادم (القسم 3) مكتوب بصيغة احتياط: لم أتحقّق من إعداد السجلّات على خادم الإنتاج — صحّحه إن عرفت.
-> 5. **Sentry (قرار ١٣)**: فقرتا «تقارير الأعطال» صحيحتان **فقط** إن بُنيت نسخة المتجر بـ`EXPO_PUBLIC_SENTRY_DSN` (بلا المفتاح لا يُهيَّأ
->    Sentry ولا يخرج أي طلب — `mobile/src/crashReporting.ts`). بلا مفتاح ⇒ احذفهما وأعِد جملة «ولا تقارير أعطال من أطراف ثالثة».
->    وبإعدادات مشروع Sentry فعّل **Prevent Storing of IP Addresses** وراجع مدّة الاحتفاظ بخطّتك (30 يوماً بالمجانية وقت الكتابة — تحقّق).
->
-> أي تغيير بالكود يضيف حقلاً يُخزَّن أو طرفاً ثالثاً ⇒ يُحدَّث هذا الملف و`STORE-PRIVACY.md` معاً.
-
----
+> **المرجع الرسمي (المنشور):** صفحة `public/legal/privacy.html` — تُخدَم على `/legal/privacy.html` ضمن تطبيق الويب (تُنسخ من `public/` إلى `dist/legal/` عند البناء).
+> **آخر مزامنة:** 2026-12-25 · **تاريخ السريان:** 25 كانون الأول 2026 (2026-12-25) · **التواصل:** anasalraji61@gmail.com.
+> القيم الحيّة (البريد وتاريخ السريان) تُقرأ من `public/legal/legal.js` (`SITE.contactEmail` · `effectiveDate` · `effectiveDateAr`)؛ عند أي اختلاف **فالصفحة هي المرجع**، وأي تعديل يُطبَّق على `public/legal/privacy.html` ثم يُحدَّث هذا الملف.
+> لا خانات فارغة هنا: هذه نسخة مطابقة للصفحة، لا مسودة.
 
 ## العربية
 
-**سياسة الخصوصية لتطبيق MATRIX**
-تاريخ السريان: [تاريخ السريان] · الناشر: [اسم الناشر] · للتواصل: [بريد الخصوصية]
+**سياسة الخصوصية لتطبيق MATRIX** — سارية من 25 كانون الأول 2026، وتنطبق على موقع MATRIX وتطبيقاته للهاتف وسطح المكتب.
 
-MATRIX تطبيق شارتات وتحليل فني وتعليم للمتداول الفردي. لا ينفّذ صفقات، ولا يتصل بحسابك لدى أي وسيط، ولا يقبل مدفوعات.
+**باختصار:** نجمع أقل قدر ممكن من البيانات لتشغيل التطبيق. لا نبيع بياناتك، ولا نعرض إعلانات، ولا نستخدم أدوات تتبّع إعلانية. يمكنك استخدام التطبيق بدون حساب، ويمكنك حذف حسابك وبياناته في أي وقت.
 
-### 1. ما نجمعه
-**إن أنشأت حساباً:** بريدك الإلكتروني واسم المستخدم الذي تختاره، وكلمة مرورك **مُجزّأة** (لا نخزّنها نصّاً ولا نستطيع قراءتها).
+### 1. من نحن
+MATRIX منصة تعليمية للتحليل الفني لأسواق العملات والمعادن. لسنا وسيطاً مالياً، ولا نستلم أموالاً للتداول، ولا ننفّذ صفقات حقيقية نيابةً عنك. للتواصل بشأن الخصوصية: anasalraji61@gmail.com.
 
-**ما تكتبه أنت داخل التطبيق** — ويُحفظ على خادمنا ليعمل التطبيق:
-- تنبيهات الأسعار والمؤشرات.
-- دفتر الصفقات: الأرقام والملاحظات التي تسجّلها بيدك عن صفقاتك. لا نربطه بأي حساب تداول.
-- قائمة المتابعة وتخطيطات الشارت المحفوظة، وتقدّمك في الأكاديمية.
-- رسائل الدردشة العامة، وأفكار الصفقات وتصويتك عليها، وبلاغاتك عن محتوى مسيء.
-- إن انضممت لبرنامج الإحالة: موقعك في شجرة الإحالة وسجلّ العمولات المرتبط به.
+### 2. البيانات التي نجمعها
+| البيانات | متى | لماذا |
+|---|---|---|
+| اسم المستخدم، البريد الإلكتروني، كلمة المرور (نحفظها مشفّرة بخوارزمية تجزئة ولا نستطيع قراءتها) | عند إنشاء حساب فقط | تسجيل الدخول ومزامنة بياناتك بين أجهزتك |
+| معرّف عشوائي للجهاز (لا يحتوي اسمك ولا رقم هاتفك) | عند أول فتح للتطبيق | حفظ بياناتك على الجهاز قبل إنشاء حساب، ونقلها إلى حسابك عند تسجيل الدخول |
+| المحتوى الذي تنشئه: قوائم المراقبة، التنبيهات، الرسومات على الشارت، تخطيطات الشاشة، سجل الصفقات التدريبية، تقدّم الأكاديمية | عندما تحفظها | تقديم الميزات نفسها التي طلبتها |
+| رسائل المجتمع والرسائل الخاصة وأفكار التداول والتصويت | عندما تنشرها | عرضها للمستخدمين الآخرين حسب الميزة |
+| رمز الإشعارات للهاتف (Push token) | إذا سمحت بالإشعارات | إرسال تنبيهات الأسعار التي أنشأتها |
+| أسئلتك للمساعد الذكي، وصور الشارت التي ترفعها له | عندما تستخدم المساعد | الحصول على شرح تعليمي من نموذج الذكاء الاصطناعي |
+| بيانات الاشتراك والمشتريات (عند تفعيل الاشتراكات المدفوعة في تطبيق iOS/Android): معرّف حسابك الرقمي (app user ID)، سجلّ الشراء/الاستعادة، وبيانات الجهاز الأساسية (الطراز ونظام التشغيل وإصدار التطبيق) | عند فتح صفحة الاشتراكات أو الشراء/الاستعادة داخل التطبيق | إدارة الاشتراكات والتحقق من الشراء عبر RevenueCat ومتجرَي Apple/Google |
+| سجلات تقنية مؤقتة (عنوان IP، وقت الطلب، نوع الخطأ) | تلقائياً مع كل طلب | الحماية من إساءة الاستخدام، وإصلاح الأعطال |
 
-**عن جهازك:** رمز إشعارات الجهاز مع رمز لغة الواجهة (لإيصال تنبيهاتك بلغتك)، ومعرّف تثبيت عشوائي يولّده التطبيق عند أول تشغيل. المعرّف ليس
-رقم الجهاز ولا المعرّف الإعلاني؛ وظيفته الوحيدة أن تبقى تنبيهاتك ودفترك منفصلة عن غيرك إن استعملت التطبيق بلا حساب.
-حين تسجّل الخروج وجهازك متصل ننهي جلسة هذا الجهاز ونفكّ رمز إشعاراته عن حسابك، فلا تصل تنبيهات حسابك إلى من يستعمل الهاتف بعدك.
+لا نجمع: موقعك الجغرافي الدقيق، جهات الاتصال، الصور من معرضك (إلا صورة تختار رفعها بنفسك)، بيانات بطاقات الدفع، أو أي بيانات صحية.
 
-**على جهازك فقط (لا يصل خادمنا):** رسوماتك على الشارت، إعدادات العرض، إعدادات حاسبة المخاطرة، وقائمة
-المستخدمين الذين حظرتهم. (اختيار اللغة نفسه محفوظ على جهازك؛ يصلنا رمزها فقط مع رمز الإشعارات ومع كل سؤال للمساعد كي
-نردّ بلغتك.)
+### 3. مع من نشارك البيانات
+- **مزوّد بيانات الأسعار** (Twelve Data): يطلب خادمنا منه الأسعار والشموع. لا نرسل له أي بيانات عنك.
+- **مزوّد الذكاء الاصطناعي** (مثل OpenRouter أو Google Gemini): يستلم نص سؤالك أو الصورة التي ترفعها للمساعد فقط، ليعيد الإجابة. لا نرسل له اسمك ولا بريدك.
+- **RevenueCat ومتجرا التطبيقات** (Apple / Google) — عند تفعيل الاشتراكات المدفوعة داخل التطبيق: يستلم RevenueCat معرّف حسابك الرقمي وسجلّ المشتريات وبيانات الجهاز الأساسية لإدارة الاشتراك واستعادته؛ ويعالج المتجران الدفع. لا يستلم RevenueCat بريدك ولا كلمة مرورك ولا رقم بطاقتك.
+- **خدمة الإشعارات** (Expo / Apple / Google): تستلم رمز الإشعار ونص التنبيه لتوصيله إلى هاتفك.
+- **مزوّد الاستضافة**: خوادمنا مستأجرة من شركة استضافة تخزّن البيانات نيابةً عنا.
+- **الجهات القانونية**: فقط إذا ألزمنا القانون بذلك.
 
-### 2. ما لا نجمعه
-لا موقع جغرافي، لا جهات اتصال، لا صور ولا كاميرا ولا ميكروفون، لا بيانات دفع، لا بيانات حسابك لدى الوسيط.
-لا إعلانات، ولا أدوات تحليلات أو تتبّع من أطراف ثالثة، ولا نبيع بياناتك ولا نشاركها لأغراض إعلانية. (تقارير الأعطال وحدها تذهب إلى Sentry — القسم 3.)
+لا نبيع بياناتك ولا نؤجّرها، ولا نشاركها لأغراض إعلانية.
 
-### 3. من يرى بياناتك
-- **المستخدمون الآخرون** يرون ما تنشره علناً: رسائل الدردشة العامة وأفكار الصفقات، باسم المستخدم الذي اخترته.
-  لا توجد رسائل خاصة بين المستخدمين في هذا الإصدار.
-- **مزوّدو خدمة** يعالجون جزءاً محدّداً نيابةً عنّا:
-  - **Expo** (خدمة الإشعارات): رمز جهازك ونصّ التنبيه (الرمز ومستوى السعر) — بلا بريدك أو اسمك.
-  - **OpenRouter** (المساعد الذكي): نصّ سؤالك ورمز الأداة وسياق السوق — بلا بريدك أو اسمك أو معرّفك. خادمنا يمرّر السؤال
-    ولا يحفظه ولا يسجّله؛ ولا تكتب في سؤالك معلومات شخصية.
-  - **Sentry** (Functional Software, Inc. — تقارير الأعطال): حين يتعطّل التطبيق يرسل جهازك إليه مباشرةً تقريراً تقنياً: نوع الخطأ
-    ومكانه بالكود، وسطراً قصيراً من نصّه، وطراز الجهاز ونظام التشغيل وإصدار التطبيق، وطلبات الشبكة الأخيرة (نوعها
-    ومسارها ونتيجتها فقط). **لا يحمل التقرير** بريدك ولا اسمك ولا معرّف حسابك، ولا لقطة شاشة، ولا ما كتبته أو
-    لمسته، ولا محتوى دفترك أو أسئلتك. التقرير غير مرتبط بحسابك، ويحتفظ به Sentry مدّةً محدودة ثم يُحذف.
-- بيانات الأسعار والأخبار والتقويم يجلبها خادمنا من مزوّديها **دون أن يرسل إليهم أي شيء عنك**.
-- كأي خادم ويب، قد يسجّل خادمنا عنوان IP وتوقيت الطلبات في سجلّات تقنية لتشغيله وحمايته.
-- قد نكشف بيانات إن ألزمنا القانون بذلك.
+### 4. الاشتراكات والمدفوعات
+الاشتراكات المدفوعة غير مفعّلة في نسخة الويب حالياً. في تطبيقي iOS/Android — عند تفعيل الاشتراكات — تتم المدفوعات عبر متجر التطبيقات (Apple / Google) وتُدار الاشتراكات عبر RevenueCat؛ لا نحفظ رقم بطاقتك على خوادمنا. إلغاء الاشتراك يتم من إعدادات متجرك، ويبقى سجلّ الشراء لدى المتجر وRevenueCat لأغراض محاسبية وقانونية.
 
-### 4. الحماية
-الاتصال بين التطبيق وخادمنا مشفّر (https). كلمات المرور مُجزّأة بملح لكل حساب.
+### 5. مدة الاحتفاظ
+- جلسة تسجيل الدخول تنتهي بعد 30 يوماً، أو عند تسجيل الخروج.
+- بيانات حسابك تبقى ما دام الحساب موجوداً.
+- السجلات التقنية نحتفظ بها لفترة محدودة لأغراض الأمان وإصلاح الأعطال فقط.
+- سجلّات الاشتراكات والمشتريات تبقى لدى المتجر وRevenueCat للمدة التي يقتضيها القانون المالي؛ حذف الحساب لا يلغي الاشتراك الجاري — ألغِه من إعدادات متجرك.
+- عند حذف الحساب تُحذف البيانات فوراً كما هو موضّح في القسم 6.
 
-### 5. حذف بياناتك
-**من داخل التطبيق:** تبويب «حساب» ← «حذف الحساب». يحدث فوراً ويشمل: بريدك وكلمة مرورك واسمك (يُستبدل بمعرّف مجهول لا يمكن
-الدخول به)، جلساتك، تنبيهاتك، دفترك، تخطيطاتك وقائمة متابعتك، تقدّمك بالأكاديمية، رمز إشعاراتك، رسائلك العامة،
-محادثاتك الخاصة (بطرفيها)، وأصواتك. وإن حذفته من هذا الجهاز يُحذف معه ما حفظه الجهاز بلا حساب (تنبيهات وصفقات وتخطيطات وقائمة متابعة).
-**ما يبقى بلا اسمك:** أفكار الصفقات التي نشرتها (يصوّت عليها آخرون) تبقى بلا اسم ناشر، وبلاغاتك عن محتوى مسيء تبقى
-(سببها من قائمة ثابتة) كي لا يعود محتوى أُخفي بالبلاغات ظاهراً، وسجلّات العمولات — ما يخصّ أعضاء آخرين في شجرة الإحالة
-وما سُجّل لحسابك أنت — تبقى بلا اسمك لأنها سجلّ مالي، وموضعك بشجرة الإحالة برمز جديد لا يحمل اسمك ولا يُسجَّل به أحد بعدها.
-**بلا حساب:** احذف تنبيهاتك وصفقاتك من التطبيق مباشرة؛ ولحذف كل ما ارتبط بمعرّف تثبيتك راسلنا على [بريد الخصوصية].
-حذف التطبيق يمحو ما على جهازك فقط.
-لا نحذف البيانات تلقائياً بعد مدّة؛ تبقى ما دام حسابك قائماً أو حتى تحذفها.
+### 6. حذف الحساب والبيانات
+يمكنك حذف حسابك من داخل التطبيق: **حسابي ← حذف الحساب**، أو من صفحة **حذف الحساب** على الموقع (`/legal/delete-account.html`). عند الحذف:
+- **يُحذف فوراً:** بريدك، كلمة المرور، جلساتك، تنبيهاتك، قوائم المراقبة، الرسومات والتخطيطات، سجل الصفقات التدريبية، تقدّم الأكاديمية، رموز الإشعارات، رسائلك في المجموعات، ومحادثاتك الخاصة.
+- **يُستبدل اسمك** بمعرّف مجهول في الأفكار العامة التي نشرتها (لأن عليها أصوات مستخدمين آخرين)، وفي سجلات الإحالة الخاصة بمستخدمين آخرين.
+- **تبقى بدون هويتك:** البلاغات التي أرسلتها عن محتوى مخالف، حتى لا يعود المحتوى المخالف للظهور.
 
-### 6. العمر
-MATRIX موجّه للبالغين المهتمّين بالأسواق المالية، وليس موجّهاً لمن هم دون 18 عاماً.
+البيانات المحفوظة على جهازك فقط (بدون حساب) تُحذف بمسح بيانات التطبيق أو حذفه من الجهاز.
 
-### 7. التغييرات والتواصل
-إن غيّرنا هذه السياسة ننشر النصّ الجديد على هذه الصفحة ونحدّث تاريخ السريان أعلاه.
-أسئلة أو طلبات تخصّ بياناتك: [بريد الخصوصية].
+### 7. حقوقك
+يحق لك أن تطلب نسخة من بياناتك، أو تصحيحها، أو حذفها، أو أن تعترض على معالجتها. راسلنا على anasalraji61@gmail.com، وسنرد خلال 30 يوماً.
 
----
+### 8. الأطفال
+التطبيق غير موجّه لمن هم دون 18 عاماً، ولا نجمع بياناتهم عن قصد. إذا علمنا بوجود حساب لقاصر فسنحذفه.
 
-## English
+### 9. الأمان
+نخزّن كلمات المرور مشفّرة بالتجزئة، ونستخدم اتصالاً مشفّراً (HTTPS) عند تفعيل النطاق الرسمي، ونقيّد الوصول إلى الخوادم. لا يوجد نظام آمن 100%، لذلك استخدم كلمة مرور قوية لا تستخدمها في مكان آخر.
 
-**MATRIX Privacy Policy**
-Effective date: [effective date] · Publisher: [publisher name] · Contact: [privacy email]
+### 10. التعديلات
+قد نحدّث هذه السياسة. سنغيّر تاريخ السريان أعلاه، ونُعلمك داخل التطبيق عند أي تغيير جوهري.
 
-MATRIX is a charting, technical-analysis and learning app for individual traders. It does not place trades, does not connect to
-your account at any broker, and does not take payments.
+## English (mirror of the page)
 
-### 1. What we collect
-**If you create an account:** your email address, the username you choose, and your password in **hashed** form (never stored as
-text; we cannot read it).
+**MATRIX Privacy Policy** — Effective 25 December 2026. Applies to the MATRIX website, mobile and desktop apps.
 
-**What you enter in the app** — stored on our server so the app works:
-- Price and indicator alerts.
-- Your trade journal: the figures and notes you record yourself. It is not linked to any trading account.
-- Your watchlist, saved chart layouts, and your progress in the Academy.
-- Public chat messages, trade ideas and your votes on them, and reports you file about abusive content.
-- If you join the referral program: your place in the referral tree and the related commission record.
+**Summary:** we collect the minimum data needed to run the app. We do not sell your data, show ads, or use advertising trackers. You can use the app without an account and delete your account and its data at any time.
 
-**About your device:** a push-notification token together with your app-language code (to deliver your alerts in your language) and a random install ID the app creates on first launch.
-The install ID is not your device's hardware ID or advertising ID; its only job is to keep your alerts and journal separate from
-other people's if you use the app without an account.
-When you log out while online, we end that device's session and unlink its notification token from your account, so your account's alerts
-stop reaching whoever uses the phone after you.
+1. **Who we are** — MATRIX is an educational technical-analysis platform for forex and metals markets; not a broker, no client funds, no real trades. Privacy contact: anasalraji61@gmail.com.
+2. **Data we collect** — account data (username, e-mail, hashed password); random device identifier; content you create (watchlists, alerts, drawings, layouts, practice journal, academy progress); community content; push token; AI assistant questions/images; **subscription and purchase data when paid subscriptions are enabled in the iOS/Android app** (numeric account ID / app user ID, purchase/restore record, basic device data: model, OS, app version — used by RevenueCat and the Apple/Google stores to manage and verify the subscription); temporary technical logs. We do not collect precise location, contacts, photo library access beyond an image you upload, card numbers or health data.
+3. **Sharing** — Twelve Data (market data; no personal data); AI provider (only the text/image you send, without your name or e-mail); **RevenueCat and the app stores (Apple / Google)** when subscriptions are enabled in the app (RevenueCat receives your numeric account ID, purchase history and basic device data to manage and restore your subscription; the stores process the payment; RevenueCat does not receive your e-mail, password or card number); Expo/Apple/Google notifications (push token + alert text); hosting provider; authorities when legally required. We never sell or rent personal data or share it for advertising.
+4. **Subscriptions and payments** — Paid plans are not active on the web version yet. In the iOS/Android apps, once enabled, payments are processed by the app stores (Apple / Google) and subscriptions are managed through RevenueCat; we do not store card numbers. Cancel in your store settings; the store and RevenueCat keep the purchase record for accounting and legal purposes.
+5. **Retention** — Sessions expire after 30 days or at sign-out; account data is kept while the account exists; technical logs for a limited period; subscription and purchase records are kept by the store and RevenueCat as long as accounting law requires; deleting your account does not cancel an active store subscription.
+6. **Account and data deletion** — in the app (**Account → Delete account**) or on the delete-account page (`/legal/delete-account.html`): e-mail, password, sessions, alerts, watchlists, drawings, layouts, practice journal, academy progress, push tokens, group messages and direct conversations are deleted immediately; public trade ideas remain with your name replaced by an anonymous identifier; referral records of other users and abuse reports remain without your identity.
+7–10. **Your rights** (access/correction/deletion/objection via anasalraji61@gmail.com, reply within 30 days); **Children** (not for under 18); **Security** (hashed passwords, HTTPS on the official domain, restricted server access); **Changes** (new text published on the page with an updated effective date, material changes announced in the app).
 
-**On your device only (never sent to us):** your chart drawings, display settings, risk-calculator settings, and the
-list of users you have blocked. (Your language choice itself is stored on your device; only its code reaches us, with the push
-token and with each question to the assistant, so we can reply in your language.)
-
-### 2. What we don't collect
-No location, contacts, photos, camera, microphone, payment details, or broker account data.
-No ads, no third-party analytics or tracking tools, and we do not sell your data or share it for advertising. (Crash reports alone go to Sentry — section 3.)
-
-### 3. Who sees your data
-- **Other users** see what you post publicly — public chat messages and trade ideas — under your chosen username. There are
-  no private messages between users in this version.
-- **Service providers** that process a specific part on our behalf:
-  - **Expo** (notifications): your device token and the alert text (symbol and price level) — not your email or name.
-  - **OpenRouter** (AI assistant): the text of your question, the symbol and market context — not your email, name or ID.
-    Our server passes the question on and neither stores nor logs it. Don't put personal information in your questions.
-  - **Sentry** (Functional Software, Inc. — crash reporting): when the app crashes, your device sends Sentry a technical report
-    directly: the error type and where in the code it happened, a short line of its message, your device model, operating system and
-    app version, and recent network requests (their method, path and result only). **The report does
-    not contain** your email, username or account ID, a screenshot, anything you typed or tapped, or your journal or assistant
-    questions. It is not linked to your account, and Sentry keeps it for a limited period before deleting it.
-- Our server fetches prices, news and calendar data from their providers **without sending them anything about you**.
-- Like any web server, ours may record IP addresses and request times in technical logs to run and protect the service.
-- We may disclose data where the law requires us to.
-
-### 4. Security
-Traffic between the app and our server is encrypted (https). Passwords are hashed with a unique salt per account.
-
-### 5. Deleting your data
-**In the app:** Account → Delete account. It takes effect immediately and removes your email, password and username (replaced
-with an anonymous ID that cannot sign in), your sessions, alerts, journal, layouts and watchlist, Academy progress, notification
-token, public messages, private conversations (both sides), and votes. If you delete it from this device, what this device saved without an account
-(alerts, trades, layouts, watchlist) is deleted with it.
-**What stays, without your name:** trade ideas you posted (others have voted on them) remain with no author; reports you filed
-about abusive content remain (their reason is from a fixed list) so content hidden by reports does not reappear; and commission
-records — those of other members of the referral tree and those recorded for your own account — remain without your name, because they are a financial record, and your place in the tree under a new referral code that no longer carries your name and accepts no new sign-ups.
-**Without an account:** delete your alerts and trades in the app directly; to remove everything tied to your install ID, email
-[privacy email]. Uninstalling the app erases only what is on your device.
-We do not delete data automatically after a set period; it stays while your account exists or until you delete it.
-
-### 6. Age
-MATRIX is intended for adults interested in financial markets and is not directed at anyone under 18.
-
-### 7. Changes and contact
-If we change this policy we will publish the new text on this page and update the effective date above.
-Questions or requests about your data: [privacy email].
-
----
-
-## مراجع التحقّق (لا تُنشر)
-
-| الادّعاء | المرجع بالكود |
-|---|---|
-| الجداول المخزَّنة | `backend/db.py` — `CREATE TABLE` (users, sessions, alerts, indicator_alerts, trades, layouts, watchlist, academy_progress, group_messages, dm_messages, votes, vote_ballots, content_reports, push_tokens, network_members, commission_ledger) |
-| كلمة المرور مُجزّأة | `backend/db.py` `_encode_password` (pbkdf2_sha256، ملح لكل حساب) |
-| الحذف وما يبقى | `backend/db.py:1200` `delete_user_account` (البلاغات تبقى ولا تُحذف؛ `commission_ledger` لا يُحذف منه شيء، يُمحى `source_username` فقط)؛ المسار `DELETE /api/auth/account` (`backend/main.py:928` `auth_delete_account` — ينقل صفوف الجهاز المجهولة `claim_device_rows` ثم يحذف) |
-| الخروج يُنهي الجلسة ويفكّ رمز الإشعارات | `backend/db.py` `logout_session` (DELETE من `sessions`، و`push_tokens.user_id=NULL` بمعرّف التثبيت أو الرمز)؛ `POST /api/auth/logout`؛ التطبيق يستدعيه قبل المسح المحلي (`mobile/src/context/AuthContext.tsx` `logout`، `5ff2713`) — بلا شبكة يكتمل الخروج محلياً والجلسة تبقى حتى انتهائها |
-| معرّف التثبيت العشوائي | `mobile/src/api.ts:30-70` (`matrix.install.v1`، ترويسة `X-Install-Id`) |
-| ما يبقى على الجهاز | مفاتيح AsyncStorage `matrix.drawings.v2`، `matrix.lang.v1`، `matrix.tools.riskCalc.v1`، `matrix.moderation.blockedUsers.v1` … |
-| Expo وOpenRouter وما يصلهما | `backend/expo_push.py` (المستدعي الوحيد `alert_worker.py:295`: عنوان ونصّ و`data` فارغة)، `backend/openrouter_ai.py` (رسالتا system/user وترويستا HTTP-Referer/X-Title — لا حقل مستخدم) (تفصيل بـ`STORE-PRIVACY.md` §2) |
-| Sentry وما يصله | `mobile/src/crashReporting.ts` (`e522621`): بلا `EXPO_PUBLIC_SENTRY_DSN` لا تهيئة؛ `sendDefaultPii: false`، `attachScreenshot`/`attachViewHierarchy: false`، `tracesSampleRate: 0`؛ `beforeSend` يحذف `user`/`request`/`extra`/`server_name` ويقصّ النصّ إلى 200 حرف؛ `beforeBreadcrumb` يُسقط console/touch/ui.input/ui.click ويُبقي من الشبكة الطريقة والمسار (بلا نطاق ولا استعلام) والحالة؛ `AppErrorBoundary` يبلّغ أخطاء العرض؛ `mobile/index.ts:7` |
-| لا SDK تحليلات/إعلانات، لا ميكروفون | `mobile/package.json`؛ `mobile/app.json` (`microphonePermission: false`، `RECORD_AUDIO` محظور) |
-| لا حذف تلقائي بمدّة | لا `DELETE` زمني بـ`backend/db.py` |
-| https | شرط النشر بـ`docs/DEPLOYMENT.md` — **اليوم لا خادم عام؛ عنوان التطوير http محلي**؛ لا تُنشر السياسة قبل تحقّقه |
-
-> **أُعيد التحقّق 2026-09-25 (launch 129)**: الجداول الستّة عشر بـ`db.py` كما بالجدول (أعمدة `ALTER TABLE` المضافة: owner_key، user_id، created_at، lang، email، sl/tp — كلّها مغطّاة بنصّ القسم 1)، و`delete_user_account` يحذف/يُجهّل ما يقوله القسم 5 بالحرف، وزرّ «حذف الحساب» بـ`AccountScreen.tsx:168`. لا تغيير بالنصّ المنشور.
+## مراجع التحقق (لا تُنشر)
+- الصفحة: `public/legal/privacy.html` · القيم: `public/legal/legal.js` · صفحة الحذف: `public/legal/delete-account.html`.
+- المصدر التقني لجدول البيانات: `backend/db.py` · `mobile/src/api.ts` (install id) · `mobile/src/iap.ts` و`mobile/src/components/SubscriptionPlansPanel.tsx` (RevenueCat) · `mobile/src/crashReporting.ts` (Sentry). راجع `docs/STORE-PRIVACY.md` للتفصيل وفق الكود.

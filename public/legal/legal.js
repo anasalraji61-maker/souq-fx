@@ -4,8 +4,8 @@
   var SITE = {
     name: 'MATRIX',
     contactEmail: 'anasalraji61@gmail.com',
-    effectiveDate: '2026-10-06',
-    effectiveDateAr: '6 تشرين الأول 2026',
+    effectiveDate: '2026-12-25',
+    effectiveDateAr: '25 كانون الأول 2026',
   };
   window.MATRIX_SITE = SITE;
 

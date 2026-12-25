@@ -34,6 +34,7 @@
         <tr><td>رسائل المجتمع والرسائل الخاصة وأفكار التداول والتصويت</td><td>عندما تنشرها</td><td>عرضها للمستخدمين الآخرين حسب الميزة</td></tr>
         <tr><td>رمز الإشعارات للهاتف (Push token)</td><td>إذا سمحت بالإشعارات</td><td>إرسال تنبيهات الأسعار التي أنشأتها</td></tr>
         <tr><td>أسئلتك للمساعد الذكي، وصور الشارت التي ترفعها له</td><td>عندما تستخدم المساعد</td><td>الحصول على شرح تعليمي من نموذج الذكاء الاصطناعي</td></tr>
+        <tr><td>بيانات الاشتراك والمشتريات (عند تفعيل الاشتراكات المدفوعة في تطبيق iOS/Android): معرّف حسابك الرقمي (app user ID)، سجلّ الشراء/الاستعادة، وبيانات الجهاز الأساسية (الطراز ونظام التشغيل وإصدار التطبيق)</td><td>عند فتح صفحة الاشتراكات أو الشراء/الاستعادة داخل التطبيق</td><td>إدارة الاشتراكات والتحقق من الشراء عبر RevenueCat ومتجرَي Apple/Google</td></tr>
         <tr><td>سجلات تقنية مؤقتة (عنوان IP، وقت الطلب، نوع الخطأ)</td><td>تلقائياً مع كل طلب</td><td>الحماية من إساءة الاستخدام، وإصلاح الأعطال</td></tr>
       </tbody>
     </table>
@@ -44,20 +45,22 @@
     <ul>
       <li><strong>مزوّد بيانات الأسعار</strong> (Twelve Data): يطلب خادمنا منه الأسعار والشموع. لا نرسل له أي بيانات عنك.</li>
       <li><strong>مزوّد الذكاء الاصطناعي</strong> (مثل OpenRouter أو Google Gemini): يستلم نص سؤالك أو الصورة التي ترفعها للمساعد فقط، ليعيد الإجابة. لا نرسل له اسمك ولا بريدك.</li>
+      <li><strong>RevenueCat ومتجرا التطبيقات</strong> (Apple / Google) — عند تفعيل الاشتراكات المدفوعة داخل التطبيق: يستلم RevenueCat معرّف حسابك الرقمي وسجلّ المشتريات وبيانات الجهاز الأساسية لإدارة الاشتراك واستعادته؛ ويعالج المتجران الدفع. لا يستلم RevenueCat بريدك ولا كلمة مرورك ولا رقم بطاقتك.</li>
       <li><strong>خدمة الإشعارات</strong> (Expo / Apple / Google): تستلم رمز الإشعار ونص التنبيه لتوصيله إلى هاتفك.</li>
       <li><strong>مزوّد الاستضافة</strong>: خوادمنا مستأجرة من شركة استضافة تخزّن البيانات نيابةً عنا.</li>
       <li><strong>الجهات القانونية</strong>: فقط إذا ألزمنا القانون بذلك.</li>
     </ul>
     <p>لا نبيع بياناتك ولا نؤجّرها، ولا نشاركها لأغراض إعلانية.</p>
 
-    <h2>4. المدفوعات</h2>
-    <p>الاشتراكات المدفوعة غير مفعّلة حالياً. عند تفعيلها ستتم المدفوعات عبر متجر التطبيقات (Apple / Google) أو مزوّد دفع مرخّص، ولن نحفظ رقم بطاقتك على خوادمنا.</p>
+    <h2>4. الاشتراكات والمدفوعات</h2>
+    <p>الاشتراكات المدفوعة غير مفعّلة في نسخة الويب حالياً. في تطبيقي iOS/Android — عند تفعيل الاشتراكات — تتم المدفوعات عبر متجر التطبيقات (Apple / Google) وتُدار الاشتراكات عبر RevenueCat؛ لا نحفظ رقم بطاقتك على خوادمنا. إلغاء الاشتراك يتم من إعدادات متجرك، ويبقى سجلّ الشراء لدى المتجر وRevenueCat لأغراض محاسبية وقانونية.</p>
 
     <h2>5. مدة الاحتفاظ</h2>
     <ul>
       <li>جلسة تسجيل الدخول تنتهي بعد 30 يوماً، أو عند تسجيل الخروج.</li>
       <li>بيانات حسابك تبقى ما دام الحساب موجوداً.</li>
       <li>السجلات التقنية نحتفظ بها لفترة محدودة لأغراض الأمان وإصلاح الأعطال فقط.</li>
+      <li>سجلّات الاشتراكات والمشتريات تبقى لدى المتجر وRevenueCat للمدة التي يقتضيها القانون المالي؛ حذف الحساب لا يلغي الاشتراك الجاري — ألغِه من إعدادات متجرك.</li>
       <li>عند حذف الحساب تُحذف البيانات فوراً كما هو موضّح في القسم 6.</li>
     </ul>
 
@@ -99,6 +102,7 @@
       <li><strong>Community content:</strong> group and direct messages, trade ideas and votes you publish.</li>
       <li><strong>Push token</strong> (only if you allow notifications), used to deliver the price alerts you set.</li>
       <li><strong>AI assistant input:</strong> the questions and chart images you send to the assistant.</li>
+      <li><strong>Subscription and purchase data</strong> (only when paid subscriptions are enabled in the iOS/Android app): your numeric account ID (app user ID), the purchase/restore record, and basic device data (model, OS, app version), used by RevenueCat and the Apple/Google stores to manage and verify your subscription.</li>
       <li><strong>Temporary technical logs</strong> (IP address, request time, error type), used for abuse protection and debugging.</li>
     </ul>
     <p>We do not collect precise location, contacts, photo library access (beyond an image you choose to upload), card numbers or health data.</p>
@@ -107,17 +111,18 @@
     <ul>
       <li><strong>Market-data provider</strong> (Twelve Data): our server requests prices; no personal data is sent.</li>
       <li><strong>AI provider</strong> (e.g. OpenRouter or Google Gemini): receives only the text or image you send to the assistant, without your name or e-mail.</li>
+      <li><strong>RevenueCat and the app stores (Apple / Google)</strong> — when paid subscriptions are enabled in the app: RevenueCat receives your numeric account ID, purchase history and basic device data to manage and restore your subscription; the stores process the payment. RevenueCat does not receive your e-mail, password or card number.</li>
       <li><strong>Notification services</strong> (Expo / Apple / Google): receive your push token and the alert text in order to deliver it.</li>
       <li><strong>Hosting provider</strong>, which stores data on our behalf.</li>
       <li><strong>Authorities</strong>, only when legally required.</li>
     </ul>
     <p>We never sell or rent personal data or share it for advertising.</p>
 
-    <h3>4. Payments</h3>
-    <p>Paid plans are not active yet. When enabled, payments will be processed by the app stores (Apple / Google) or a licensed payment provider; we will not store card numbers.</p>
+    <h3>4. Subscriptions and payments</h3>
+    <p>Paid plans are not active on the web version yet. In the iOS/Android apps — once subscriptions are enabled — payments are processed by the app stores (Apple / Google) and subscriptions are managed through RevenueCat; we do not store card numbers. Cancel a subscription in your store settings; the store and RevenueCat keep the purchase record for accounting and legal purposes.</p>
 
     <h3>5. Retention</h3>
-    <p>Sessions expire after 30 days or at sign-out. Account data is kept while the account exists. Technical logs are kept for a limited period, for security and debugging only.</p>
+    <p>Sessions expire after 30 days or at sign-out. Account data is kept while the account exists. Technical logs are kept for a limited period, for security and debugging only. Subscription and purchase records are kept by the store and RevenueCat as long as accounting law requires; deleting your account does not cancel an active store subscription — cancel it in your store settings.</p>
 
     <h3>6. Account and data deletion</h3>
     <p>Delete your account in the app (<em>Account → Delete account</em>) or on the <a href="/legal/delete-account.html">delete-account page</a>. Your e-mail, password, sessions, alerts, watchlists, drawings, layouts, practice journal, academy progress, push tokens, group messages and direct conversations are deleted immediately. Public trade ideas you posted and referral records belonging to other users remain, with your name replaced by an anonymous identifier. Abuse reports you filed remain without your identity.</p>
