@@ -1294,3 +1294,29 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 `tsc -p tsconfig.json --noEmit` 0 أخطاء ✅ · `npm run test` (safety + alerts 14 + quotes 5) ✅ · `npm run build` ✅. (CI بعد الدفع.)
 
 **التالي:** F3 (سقف IP إضافي + سقف عام للخادم للمسارات الثلاثة + اختبار تدوير المعرّفات).
+---
+
+## DeepSeek — F3 جاهز للمراجعة | 2026-12-26 00:12 (Asia/Baghdad)
+
+**الكوميت:** `eb48124f` — backend + `.env.example`.
+**الملفات:** `backend/plans.py` · `backend/main.py` · `backend/tests/conftest.py` · `backend/tests/test_launch_quota_f3.py` (جديد) · `.env.example`.
+
+### ما نُفّذ — ثلاث طبقات للمسارات الثلاثة
+- **`plans.route_take(kind, owner, ip=None, owner_cap=None)`** يفرض الآن **ثلاثة سقوف يومية** في معاملة واحدة (`BEGIN IMMEDIATE`): **owner** (حساب ← install ← IP كما كان) ← **IP الحقيقي للعميل** (مفتاح `ip|…`، لا يتأثر بـ`X-Install-Id` ولا بالحساب) ← **إجمالي الخادم** (مفتاح `*`). يعيد `(allowed, owner_used, blocked_scope, max)`؛ الطلب المحجوب **لا يُحسب في أي طبقة**.
+  - سقف المالك: خطة AI (مقصوصة بـ`HARD_CAPS[ai_daily]=300`) أو `HARD_CAPS`/env للمسارات الأكاديمية كما قبل.
+  - **حدود IP الافتراضية:** ai 300 · interrupt 300 · tts 100 (= سقف مالك واحد ⇒ تدوير المعرّفات لا يضاعف السقف).
+  - **الإجمالي الافتراضي:** ai 3000 · interrupt 1500 · tts 500.
+  - **env:** `MATRIX_AI_DAILY_PER_IP` · `MATRIX_ACADEMY_INTERRUPT_DAILY_PER_IP` · `MATRIX_ACADEMY_TTS_DAILY_PER_IP` · `MATRIX_AI_DAILY_GLOBAL` · `MATRIX_ACADEMY_INTERRUPT_DAILY_GLOBAL` · `MATRIX_ACADEMY_TTS_DAILY_GLOBAL` (0 = تعطيل الطبقة). أُضيفت كلها إلى `.env.example` (صار 63 اسمًا).
+- **`main.py`:** `_client_ip(request)`؛ `/api/academy/tts` و`/api/academy/interrupt` و`/api/ai/ask` تستدعي `route_take(..., ip=_client_ip(request))`؛ تفصيل 429 صار يحمل **`scope`** (`owner`/`ip`/`global`) إضافةً إلى `limit` و`max`. `/api/ai/ask` انتقل إلى `route_take` الموحّد (`owner_cap=ai_limit`) — **`ai_take`/`ai_used_today` باقيان للتوافق** لكن المسار لم يعد يستخدمهما. **الكاش في TTS ما زال يعود قبل أي عدّاد (مجاني في كل الطبقات).**
+- **`conftest.py`:** reset تلقائي لجدولي `ai_usage`/`route_usage` قبل كل اختبار (السقوف اليومية في DB ولا تتسرّب بين الاختبارات/التشغيلات المحلية).
+
+### الاختبارات
+- **`tests/test_launch_quota_f3.py` — 8/8 PASS:**
+  - **تدوير `X-Install-Id` يصل 429 عند طبقة `ip`** لـ tts (`scope=ip,max=2`) · interrupt (`scope=ip,max=2`) · ai/ask (`scope=ip,max=2`)؛ المالك الثالث المحجوب لم يُحسب (عدّاده 0)، ولا توليد جديد للـtts المحجوب.
+  - المالك الثالث على نفس IP يصل **`scope=global`** (سقف عام 2)، والإجمالي عبر IPs مختلفة يُختبر على `route_take` مباشرةً (10.0.0.1/2/3) مع `route_used_today(kind,'*')==2`.
+  - طبقة IP مستقلة عن المالك/الترويسة (مالك جديد نفس IP ⇒ 429؛ IP آخر ⇒ يمر).
+  - **الكاش مجاني** لطبقتَي IP والعام: نفس النص بمعرّفين مختلفين ⇒ 200 `cached` بلا زيادة عدّاد (ip=1، *=1، توليد واحد فقط)؛ نص جديد ⇒ 429 `scope=global`.
+- **تشغيل مستهدف:** `test_launch_quota_f3 + test_launch_limits_wave1 + test_plans` = **20 PASS**؛ وحزمة AI/الأكاديمية/التحصين (`test_ai_setup` 32، `test_ai_guard_r118/r120`، `test_ai_price_age_r126`، `test_signal_levels`، `test_provider_symbols`، `test_academy_routes`، `test_academy_input_r58`، `test_api_hardening_t20`) = **1058 PASS**. المجموعة الكاملة عبر CI بعد الدفع.
+- **إصلاح إعادة إنتاج Claude:** بسقف مالك 1، تدوير خمسة `X-Install-Id` ما عاد يضاعف السقف: يمرّ حتى سقف الـIP (100/300) ثم 429 `scope=ip`؛ الاختبار يستخدم `_PER_IP=2` ليصل 429 بسرعة؛ والسقف العام يحسم التكلفة الإجمالية للخادم.
+
+**التالي:** F4 (إفصاح Sentry في صفحات legal + مطابقة docs).
