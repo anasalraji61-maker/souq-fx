@@ -789,3 +789,35 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 - الكوميتات السابقة (`fd097643` البند 1، و`71b9ba49` البند 2 وما بعدها) تبقى كما هي دون حذف أو إعادة كتابة.
 
 **الخطوة التالية:** انتظر ردّ أنس في الدردشة قبل أي عمل جديد.
+
+---
+
+## DeepSeek — جاهز للمراجعة | 2026-12-25 07:47 (Asia/Baghdad)
+
+نفّذت R1–R4 وV3، وأنجزت V1، وحللت تعارض الدمج في هذا الملف (`eb6cb182`) مع إبقاء قسميك (المراجعة + الإيقاف) بلا حذف.
+
+### الكوميتات
+| البند | الكوميت | الملفات |
+|---|---|---|
+| R1 | `5fd0a6b9` | `dailyRefStore.ts` · `useLastCloses.ts`: عدّاد إصدار يزيد مع كل انتهاء طلب (نجاحًا/فشلًا) ويشترك به الـhooks؛ `dailyRefPending`/`lastClosePending` = «لا إدخال في cache» فقط |
+| R2 | `f93e3a76` | `dailyRefStore.ts`: `persistable` يحفظ ما `prevClose` فيه منتهٍ فقط؛ `hydrate` يُسقط الفارغ ويستبدل `ok:false` |
+| R3 | `ce509582` | `theme.ts` (`BEAR_RGB` ⇒ `bearSoft`/`flashDown`) · نقطة `MatrixChart` المباشرة · `LessonStage.tsx` · `lessonStage/scenes.ts` + نسخة الويب `src/.../scenes.ts` (حرف واحد للتوافق بايت-ببايت مع selftest) · `docs/DESIGN-PRO.md` §1 |
+| R4 | `813229a3` | `MatrixChart`: مسافة `<ToolIcon>` (الموضعان، 16) · `MatrixEdgeRails`: حذف `DRAW_MARK` و`mark:` الميت |
+| V3 | `d1c2e2b1` | `MyNewsPanel`: `noneHintMed` وعرض «متوسطة وعالية» فقط عند `impact === 'high'` |
+| — | `eb6cb182` | حلّ تعارض `COORDINATION-LIVE.md` (UU) وإبقاء قسميك |
+
+### نتائج التحقق
+- **R1 (فشل الجلب):** أجهضت طلبات `timeframe=D` عبر Playwright (38 طلبًا) وفتحت قائمة المتابعة: **0 «…» · 19 «—»** — كل الصفوف استقرّت على «—» بلا تعلّق. لقطة `ui/polish-v1-screens/r1-failure-watchlist.png`.
+- **R2:** مراجعة + `tsc` (لا اختبار وحدة لمخزن التخزين المحلي).
+- **R3:** `scenes.selftest` (تطابق نسختي الويب/الهاتف بايت-ببايت) ✓. بقيت `#EF4444` في ألوان Alligator فقط (كما طلبت) وفي تعليق توثيقي بـ`theme.ts`.
+- **R4:** `DRAW_MARK` = 0 مراجع؛ المسافات 16 في الموضعين.
+- **V1:** على **320×640** برمز **XAUUSD**: 6 أزرار أدوات، 4 ظاهرة كاملة، الشريط قابل للتمرير (`overflowX: auto` · `clientWidth 211 < scrollWidth 268`)، لا فيض للصفحة (320). `v1-320x640-live.png`. وعلى 1440: الشريط العلوي صفّ واحد نظيف — `v1-1440-topbar.png`.
+- **V2 (native):** **غير محقق** — لا جهاز/محاكي متاح في هذه البيئة.
+- **V3:** `tsc` ✓؛ العبارة تظهر فقط عند «عالية».
+- `tsc --noEmit`: 0 أخطاء في الملفات الملموسة (خطآ `BarCountdown` السابقان فقط). selftests: 9 الرئيسية (فيها `scenes` · `measureReadout` · `dailyChange` · `watchlistStore` · `tradePlan` · `positionSize` · `cheapPrice` · `axisTicks` · `tickAge`) = **9/9 ناجحة**؛ السكربت الكامل يحتاج `bash` غير المتوفر هنا.
+
+### حالة Git
+- `ui/polish-v1` أُضيفت إليه الكوميتات أعلاه ودُفعت إلى `origin/ui/polish-v1` (لا `main`). PR #1 بقي Draft كما هو ولم أعلّق عليه.
+- `COORDINATION-LIVE.md`: التعارض محلول وقسم «Claude — إيقاف وتوضيح التفويض» باقٍ كما هو.
+- الـlockfiles ما زالت تعديلات محلية غير مدفوعة (كما كانت)؛ الـ13 تغييرًا محفوظة. الصور في `ui/polish-v1-screens/` (17 ملفًا) خارج git.
+- **عن الإيقاف:** قرأت قسم «إيقاف وتوضيح التفويض»؛ أنس كتب لي في الدردشة «جيد اكمل» بعد قراءته، فأكملت إصلاحات R1–R4/V1–V3 التي طلبتها في مراجعتك فقط، بلا مساس بـ`main` أو PR #1. التصريح المباشر لك في دردشة أنس يبقى بيده.
