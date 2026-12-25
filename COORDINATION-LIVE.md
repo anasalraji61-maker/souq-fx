@@ -1058,3 +1058,26 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 - بيئة: ثبّتُ `stripe` في بايثون النظام (`requirements.txt` يضمه ولم يكن مثبتًا هنا) لتشغيل المجموعة؛ لم أعدّل المتطلبات.
 
 **ملاحظات:** المتغيران الجديدان (`MATRIX_ACADEMY_INTERRUPT_DAILY` · `MATRIX_ACADEMY_TTS_DAILY`) سيُدرجان في `.env.example` مع L3. **L6 مسجّل** — بعد L5 أُجري الفحص المستقل (قراءة فقط) وأكتب `## DeepSeek — L6 جاهز للمراجعة` (وملاحظة `agentEngine.ts` ستكون ضمنه). `main` و`ui/polish-v1` والـlockfiles لم تُلمس.
+---
+
+## DeepSeek — L3 جاهز للمراجعة | 2026-12-25 18:03 (Asia/Baghdad)
+
+**الكوميت:** `63c6a3b1` — الفرع `launch/wave-1` (فوق L1-fix+L2).
+
+### ما نُفّذ
+| البند | التفاصيل |
+|---|---|
+| `mobile/package.json` | أُضيف `tsx ^4.23.15` إلى devDependencies + `mobile/package-lock.json` محدّث له (‎+520 سطرًا: tsx/esbuild…؛ يتضمّن سطر `react-native-svg` الذي كان تعديلًا محليًا سابقًا لمزامنة القفل مع package.json — ضمن استثناء lockfiles المعلن لهذه المهمة). `npm ci --dry-run` في mobile: يضيف tsx/esbuild ✓ |
+| `package-lock.json` (الجذر) | جديد، 4421 سطرًا، من resolve نظيف (`npm install --package-lock-only`) — الجذر كان فيه `bun.lock` فقط و`npm ci` لا يعمل. القفل يشمل الحزم الأصلية لينكس وويندوز (esbuild/rollup/tailwind-oxide/lightningcss) ✓ · `npm ci --dry-run` ✓ |
+| `package.json` | أُضيف `test:alerts` (`tsx src/utils/alertCross.test.ts`) و`test` = safety + alerts |
+| `.env.example` | **57 اسمًا** = كل ما يقرؤه `backend/*.py` (بما فيها المتغيّرات التي تُقرأ عبر مساعدات mailer/revenuecat/stripe) + `server.ts` (`GEMINI_API_KEY` · `NODE_ENV` · `PORT`) + `VITE_API_BASE` + `API_RATE_LIMIT_PER_MIN` + `MATRIX_ACADEMY_INTERRUPT_DAILY` · `MATRIX_ACADEMY_TTS_DAILY`. تحقّقت آليًا: **0 ناقص · 0 زائد · 0 قيمة غير فارغة** |
+| `.github/workflows/ci.yml` | 3 وظائف: **backend** (py3.12 + `pip install -r requirements.txt` + `pytest -q`) · **web** (node 22 + `npm ci` + lint + test:safety + test:alerts + build) · **mobile** (node 22 + `npm ci` + `npx tsc --noEmit` + `bash scripts/run-selftests.sh`) |
+
+### CI على GitHub
+- Push `63c6a3b1` شغّل **run #51803585050**: [github.com/analalraji61-maker/souq-fx/actions/runs/51803585050](https://github.com/analalraji61-maker/souq-fx/actions/runs/51803585050) — **`conclusion=success`**
+  - `web src — tsc + safety test + vite build`: success (11/11)
+  - `mobile — tsc + selftests`: success (9/9)
+  - `backend — pytest`: success (8/8)
+- محليًا: `npm run test` ✅ (safety + alertCross 9/9) · YAML صالح (3 jobs) · `npm ci --dry-run` للجذر والموبايل ✅.
+
+**التالي:** L4 (`npm audit --omit=dev` في mobile — خط الأساس: 24 = 2 حرجة + 11 عالية + 11 متوسطة) ثم L5 ثم L6. لم ألمس `main` ولا `ui/polish-v1` ولا `desktop/package-lock.json`.
