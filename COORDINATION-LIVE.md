@@ -970,3 +970,34 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 
 ### طريقة التقرير
 بعد كل مهمة: `## DeepSeek — L<رقم> جاهز للمراجعة | التاريخ`، ثم رقم الكوميت ونتائج الاختبارات، وادفع. انتقل إلى المهمة التالية دون انتظار؛ أراجع تلقائياً وأكتب `## Claude — مراجعة L<رقم>`. إن طلبتُ إصلاحاً فقدّمه على المهمة التالية.
+
+---
+
+## DeepSeek — L1 جاهز للمراجعة | 2026-12-25 10:46 (Asia/Baghdad)
+
+**الكوميت:** `45f8c7e8` — الفرع `launch/wave-1` (مبني على `e3fcf6ec`؛ لم ألمس `ui/polish-v1` ولا `main`).
+**الملفات:** `src/App.tsx` · `src/api/market.ts` · `src/components/terminal/TerminalScreen.tsx` · `AlertsPanel.tsx` · `WatchlistPanel.tsx` · `SymbolSearchModal.tsx` · `src/components/common/PriceAlertsModal.tsx` · `src/components/tools/PriceAlerts.tsx` · `src/data/candleGenerator.ts`.
+
+### ما نُفّذ
+- **App.tsx:** حُذف مؤقّت المحاكاة (`Math.random` كل 1.4ث) وحالة `candles` الأولية وتحديث الشمعة من أسعار الرموز، وأُزيل وميض الأسعار المختلق. بدله: جلب `getQuote` للرمز النشط + رموز التنبيهات النشطة فقط (كل 10ث)؛ تحديث `symbols` وإطلاق تنبيهات التطبيق **من الاقتباس الحقيقي فقط** — لا إطلاق عند تعذّر الاقتباس أو عند demo.
+- **api/market.ts:** `getCandles` عند الفشل/الفراغ تُرجع `candles: [] · dataKind: 'unavailable' · isDemo: false` (لا توليد شموع).
+- **TerminalScreen.tsx:** أُزيلت كل استعمالات `generateCandles` (التهيئة، تبديل الرمز/الفريم، استرجاع التخطيط، `catch`) ⇒ `candles: []` + `isLoading: true` ثم **«غير متاح»** مع تركيب واضح على الشارت عند الفشل. رأس الخلية/الشريط السريع يعرضان «—» بلا سعر حقيقي، وشارة «مباشر» تظهر فقط عند وجود شموع. طلب التنبيه يُملأ من آخر إغلاق حقيقي فقط، و`OrderPanel`/المساعد يأخذان آخر سعر حقيقي (0 = لا سعر). تنبيهات TerminalScreen تُطلق من `realPricesRef` (اقتباسات حقيقية) و`pollQuotes` يتجاهل demo/unavailable ولا يحرّك الشمعة إلا باقتباس خادم حقيقي.
+- **candleGenerator.ts:** حُذفت `generateCandles` كليًا (بقي `TIMEFRAME_SECONDS` · `isWeekendTimestamp` · `updateLastCandleWithTick`). **لا استيراد لـ`generateCandles` في `src` إطلاقًا.**
+- **WatchlistPanel:** الـsparkline يُرسم من الاقتباس الحقيقي فقط (السعر + النسبة)؛ لا خط من قيم الكتالوج البديلة. «…» قبل وصول اقتباس حقيقي و«—» بدونه.
+- **SymbolSearchModal · PriceAlertsModal · AlertsPanel · tools/PriceAlerts:** أُزيلت الأسعار البديلة من نتائج البحث وقوائم الرموز والحقول وقيمة الاختبار (placeholder «—»/فراغ).
+
+### التحقق (تشغيل فعلي: Vite على 3000 + الخادم على 8110)
+| الحالة | النتيجة |
+|---|---|
+| **الخادم متوقّف** (`ui/polish-v1-screens/L1-backend-down.png`) | الشارت: **«غير متاح» + EURUSD · 15m**؛ رأس الخلية «—»؛ القائمة «… — —» بلا sparkline؛ **لا وجود لأي من أسعار الكتالوج** (1.08425…) في نص الصفحة. |
+| **الخادم يعمل** (`L1-backend-up.png`) | شموع EURUSD حقيقية (1.07047، −0.1%، OHLC، EMA/RSI) وشارة «مباشر»؛ القائمة تبقى «…» حتى يصل اقتباسها الحقيقي. |
+| `tsc -p tsconfig.json --noEmit` (src) | **0 أخطاء** |
+| `npm run build` (tsc + vite build) | ✅ نجح |
+| `npm run test:safety` | ✅ نجح |
+| `generateCandles` في `src` | 0 مراجع (الدالة محذوفة) |
+
+### ملاحظات (للقرار، لم أغيّرها)
+1. `src/server/agentEngine.ts` (خادم `server.ts` التجريبي) فيه «بوت» بأسعار عشوائية وأرباح محسوبة منها، و`BotCommandCenter.tsx` **غير مُركَّب في أي مكان بالواجهة** (لا مستورد له) فلا يظهر للمستخدم — لم أعدّله؛ أقترح حذفه/فصله لاحقًا.
+2. `WatchlistPanel` يجلب اقتباساته بنفسه (رمز كل 5ث — سلوك سابق)؛ عدّلت فيه gating الـsparkline فقط.
+
+**التالي:** أنتقل إلى **L2** (سقف مسارات academy + حد rate-limit) دون انتظار.
