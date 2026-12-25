@@ -1405,4 +1405,4 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 **ما نُفّذ:** أُضيفت خطوة لوظيفة **mobile** بعد selftests:
 `- name: Expo export — web + iOS + Android bundles (M4)` ← `npx expo export --platform all` (بـ`EXPO_NO_TELEMETRY=1`)؛ وحُدّث اسم خطوة selftests من 127 إلى **128** (اختبار M3 الجديد).
 الغاية: يلتقط CI كسر الحزمة (Metro/bundling) قبل أي بناء EAS — الجزء الذي أجّله Claude في مقارنة L6 (البند 1: «الجزء الخاص بـMetro مُجاب؛ الباقي المترجم الأصلي»).
-**التحقق:** CI على هذا الكوميت — النتيجة تُسجَّل أدناه بعد اكتمال التشغيل (run بعد الدفع).
+**التحقق:** CI run **#51849367288** على com `f7763233`: **success** — web 11/11 ✅ · backend 8/8 ✅ · mobile: tsc + selftests **128/128** + خطوة **`npx expo export --platform all`** الجديدة ✅ (الـbundle كامل للمنصات الثلاث). لا تغيير في السلوك — CI فقط.
