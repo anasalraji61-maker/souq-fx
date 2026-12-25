@@ -1359,3 +1359,22 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 `test_sale_requires_enforcement_m1 + test_revenuecat + test_stripe_billing + test_plans` = **21 PASS** ✅ (محليًا، Windows).
 
 **التالي:** M2 (`forwarded_allow_ips` من env + رفض `*` + تحديث `.env.example` و`docs/DEPLOYMENT.md`).
+---
+
+## DeepSeek — M2 جاهز للمراجعة | 2026-12-26 00:15 (Asia/Baghdad)
+
+**الكوميت:** `2222c1ea` — backend + توثيق/بيئة.
+**الملفات:** `backend/run_api.py` · `backend/tests/test_forwarded_allow_ips_m2.py` (جديد) · `.env.example` · `docs/DEPLOYMENT.md`.
+
+### ما نُفّذ
+- **`run_api.py`:** دالة `forwarded_allow_ips_from_env()` تقرأ **`MATRIX_FORWARDED_ALLOW_IPS`** (قائمة IPs/CIDRs مفصولة بفواصل):
+  - غياب أو فراغ ⇒ **`127.0.0.1`** (Caddy/nginx على نفس الجهاز).
+  - أي مدخل **`*`** ⇒ تحذير صريح على `stderr` («refused — trusting every proxy lets any client spoof X-Forwarded-For and bypass the per-IP rate/quota limits… Falling back to 127.0.0.1») والرجوع إلى `127.0.0.1`.
+  - القيمة تُمرَّر إلى `uvicorn.run(..., proxy_headers=True, forwarded_allow_ips=<value>)`؛ نُقل الإقلاع إلى `main()` مع `if __name__ == "__main__":`.
+- **`.env.example`:** أُضيف `MATRIX_FORWARDED_ALLOW_IPS=` بلا قيمة مع شرح (الافتراضي 127.0.0.1 = Caddy/nginx محلي؛ PaaS = عنوان/نطاق الوكيل؛ `*` مرفوض) — صار **64 اسمًا**.
+- **`docs/DEPLOYMENT.md`:** قسم جديد «🌐 خلف Proxy: IP الزائر الحقيقي للحدود والحصص (M2)» بعد قسم https: لماذا equest.client.host، الافتراضي، PaaS (Railway/Render/Fly)، رفض `*`، والتحقق من IPين بعد النشر.
+
+### الاختبارات (`test_forwarded_allow_ips_m2.py` — 7/7 PASS)
+غياب المتغيّر ⇒ 127.0.0.1 · فراغ/فواصل فقط ⇒ 127.0.0.1 · قائمة `10.0.0.0/8, 172.16.0.0/12, 127.0.0.1` ⇒ تُطبَّع بلا مسافات · IP واحد (وكيل منصة) ⇒ يمر · `*` ⇒ 127.0.0.1 + تحذير فيه WARNING/refused/X-Forwarded-For · `10.0.0.1, *` ⇒ مرفوض · `10.0.0.0/8` ليس wildcard ⇒ يمر.
+
+**التالي:** M3 (نقل توكن الجلسة إلى `expo-secure-store` + ترحيل بلا إخراج + selftest).
