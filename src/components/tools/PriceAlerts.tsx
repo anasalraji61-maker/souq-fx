@@ -165,14 +165,14 @@ export const PriceAlerts: React.FC<PriceAlertsProps> = ({
               value={formSymbol}
               onChange={(e) => {
                 setFormSymbol(e.target.value);
-                const sym = symbols.find((s) => s.symbol === e.target.value);
-                if (sym) setFormPrice(sym.price.toString());
+                // لا سعر مختلق من الكتالوج في النموذج: يكتبه المتداول (كما في PriceAlertsModal).
+                setFormPrice('');
               }}
               className="w-full bg-[#0B1220] border border-[#243049] rounded-lg p-2 text-[#E8EEF9] font-mono"
             >
               {symbols.map((s) => (
                 <option key={s.symbol} value={s.symbol}>
-                  {s.symbol} ({tl().mx_nowPrice} {s.price})
+                  {s.symbol}
                 </option>
               ))}
             </select>

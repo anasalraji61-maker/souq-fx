@@ -2,7 +2,7 @@ import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { LangId, DICTS, tl, fmt, setActiveLang } from './i18n/locales';
 import { MarketSymbol, Timeframe, ChartType, IndicatorSettings, PriceAlertItem } from './types/market';
 import { INITIAL_SYMBOLS } from './data/symbols';
-import { getQuote } from './api/market';
+import { fetchQuoteShared } from './api/quoteHub';
 import { Header, AppTab } from './components/common/Header';
 import { TerminalScreen } from './components/terminal/TerminalScreen';
 import { OnboardingOverlay } from './components/common/OnboardingOverlay';
@@ -172,8 +172,9 @@ export default function App() {
     const run = async () => {
       for (const sym of targets) {
         if (cancelled) return;
-        const quote = await getQuote(sym);
-        if (cancelled || quote.price === null || quote.isDemo || quote.dataKind === 'demo') continue;
+        // Shared, deduped, budgeted (≤ 8 network quote fetches/min together with TerminalScreen).
+        const quote = await fetchQuoteShared(sym);
+        if (cancelled || quote === null || quote.price === null || quote.isDemo || quote.dataKind === 'demo') continue;
         const price = quote.price;
         setSymbols((prev) =>
           prev.map((s) =>
@@ -200,15 +201,18 @@ export default function App() {
         if (hits.length > 0) {
           const hitIds = new Set(hits.map((a) => a.id));
           setAlerts((prevAlerts) => prevAlerts.map((a) => (hitIds.has(a.id) ? { ...a, triggered: true } : a)));
-          const first = hits[0];
-          setActiveNotificationAlert({ alert: { ...first, triggered: true }, currentPrice: price });
-          addAppNotification({
-            type: 'price_alert',
-            title: first.symbol + (first.condition === 'above' ? ' (▲)' : ' (▼)'),
-            message: first.note || fmt(tl().mx2_priceHit, { sym: first.symbol, price: first.targetPrice }),
-            symbol: first.symbol,
-            level: 'danger',
-          });
+          // One notification per triggered alert (not only the first) — several alerts on the same
+          // symbol (e.g. two targets reached by one quote) must all be reported.
+          for (const hit of hits) {
+            addAppNotification({
+              type: 'price_alert',
+              title: hit.symbol + (hit.condition === 'above' ? ' (▲)' : ' (▼)'),
+              message: hit.note || fmt(tl().mx2_priceHit, { sym: hit.symbol, price: hit.targetPrice }),
+              symbol: hit.symbol,
+              level: 'danger',
+            });
+          }
+          setActiveNotificationAlert({ alert: { ...hits[0], triggered: true }, currentPrice: price });
           if (soundEnabled) playAlertChime();
         }
       }

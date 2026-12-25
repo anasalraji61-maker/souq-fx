@@ -22,7 +22,9 @@ import { OrderPanel } from '../trading/OrderPanel';
 import { PositionPanel } from '../trading/PositionPanel';
 import { OrderFlowPanel } from './OrderFlowPanel';
 import { updateLastCandleWithTick, TIMEFRAME_SECONDS } from '../../data/candleGenerator';
-import { getCandles, getQuote, getMarketStatus, MarketStatus, localizedSessionLabels } from '../../api/market';
+import { getCandles, getMarketStatus, MarketStatus, localizedSessionLabels } from '../../api/market';
+import { fetchQuoteShared } from '../../api/quoteHub';
+import { alertCrosses } from '../../utils/alertCross';
 import { loadDrawings, saveDrawings } from '../../api/drawings';
 import { onCloudSyncApplied } from '../../api/cloudSync';
 import { onSessionChange } from '../../api/session';
@@ -313,8 +315,10 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
     loadAlerts().then((loaded) => setAlerts(loaded));
   }, []);
 
-  // آخر سعر حقيقي لكل رمز من الخادم (getQuote) — مصدر إطلاق التنبيهات الوحيد.
+  // آخر سعر حقيقي لكل رمز من الخادم (fetchQuoteShared) — مصدر إطلاق التنبيهات الوحيد.
   const realPricesRef = useRef<Record<string, number>>({});
+  // السعر الحقيقي السابق لكل رمز — حساب «العبور» بين سعرين حقيقيين (لا عتبة ثابتة).
+  const prevPricesRef = useRef<Record<string, number>>({});
   const [quoteVersion, setQuoteVersion] = useState(0);
 
   // Price Alert Trigger Check: real server quotes only. A placeholder/simulated price never triggers.
@@ -329,26 +333,9 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
       const price = realPricesRef.current[alert.symbol];
       if (typeof price !== 'number') return alert;
 
-      let isTriggered = false;
-      switch (alert.condition) {
-        case 'greater_than':
-        case 'above':
-          isTriggered = price >= alert.targetPrice;
-          break;
-        case 'less_than':
-        case 'below':
-          isTriggered = price <= alert.targetPrice;
-          break;
-        case 'crosses':
-          isTriggered = Math.abs(price - alert.targetPrice) <= 0.0003;
-          break;
-        case 'crosses_up':
-          isTriggered = price >= alert.targetPrice;
-          break;
-        case 'crosses_down':
-          isTriggered = price <= alert.targetPrice;
-          break;
-      }
+      // Crossing is computed between the previous and current REAL prices, so it works on any
+      // instrument scale (EURUSD / XAUUSD / USDJPY) — no fixed 0.0003 threshold.
+      const isTriggered = alertCrosses(alert.condition, prevPricesRef.current[alert.symbol], price, alert.targetPrice);
 
       if (isTriggered) {
         hasTriggered = true;
@@ -443,7 +430,9 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
     });
   }, [cells, loadCellCandles]);
 
-  // 1.3 Live updates: poll getQuote every 10s while tab is visible (backend caches quotes; provider allows 8 req/min)
+  // 1.3 Live updates: poll real quotes every 10s while visible, through the shared quote hub
+  // (deduped with App.tsx; at most 8 network quote fetches/min for the shared provider key).
+  // Targets = displayed cells + symbols with active alerts (an off-screen alert must still be checked).
   useEffect(() => {
     let timer: NodeJS.Timeout | null = null;
     let isCancelled = false;
@@ -454,16 +443,21 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
         return;
       }
 
-      // Unique visible symbols
-      const uniqueSymbols = Array.from(new Set(cells.map((c) => c.symbol)));
+      // Displayed symbols + symbols with active alerts (an alert on a symbol that is not on screen
+      // must still be checked). Alert symbols go first; duplicates are removed.
+      const alertSymbols = alerts.filter((a) => a.active && !a.triggered).map((a) => a.symbol);
+      const targets = Array.from(new Set([...alertSymbols, ...cells.map((c) => c.symbol)]));
       let gotRealQuote = false;
 
-      for (const sym of uniqueSymbols) {
+      for (const sym of targets) {
         if (isCancelled) break;
         try {
-          const quote = await getQuote(sym);
-          // Real server quotes only (provider/cache); demo/unavailable never moves candles or alerts.
-          if (isCancelled || quote.price === null || quote.isDemo || quote.dataKind === 'demo') continue;
+          // Shared, deduped and budgeted (≤ 8 network quote fetches/min together with App.tsx).
+          const quote = await fetchQuoteShared(sym);
+          // Real server quotes only (provider/cache); demo/unavailable/over-budget never moves candles or alerts.
+          if (isCancelled || quote === null || quote.price === null || quote.isDemo || quote.dataKind === 'demo') continue;
+          const before = realPricesRef.current[sym];
+          if (typeof before === 'number' && before !== quote.price) prevPricesRef.current[sym] = before;
           realPricesRef.current[sym] = quote.price;
           gotRealQuote = true;
 
@@ -543,7 +537,7 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
       isCancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [cells, loadCellCandles]);
+  }, [cells, loadCellCandles, alerts]);
 
   useEffect(() => {
     cells.forEach((cell) => {

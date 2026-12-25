@@ -71,7 +71,11 @@ export const AiCopilotPanel: React.FC<AiCopilotPanelProps> = ({
       } else if (res.ok && res.data && res.data.answer) {
         replyText = res.data.answer;
       } else {
-        replyText = fmt(tl().tm_3, { sym: activeSymbol.symbol, tf: timeframe, price: activeSymbol.price });
+        replyText = fmt(tl().tm_3, {
+        sym: activeSymbol.symbol,
+        tf: timeframe,
+        price: activeSymbol.price > 0 ? activeSymbol.price : '—',
+      });
       }
 
       const botMsg: MessageItem = {
@@ -85,7 +89,7 @@ export const AiCopilotPanel: React.FC<AiCopilotPanelProps> = ({
       const fallbackMsg: MessageItem = {
         id: `err-${Date.now()}`,
         sender: 'assistant',
-        text: fmt(tl().tm_4, { sym: activeSymbol.symbol, price: activeSymbol.price }),
+        text: fmt(tl().tm_4, { sym: activeSymbol.symbol, price: activeSymbol.price > 0 ? activeSymbol.price : '—' }),
         time: new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, fallbackMsg]);
