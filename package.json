@@ -9,7 +9,9 @@
     "lint": "tsc --noEmit",
     "preview": "vite preview",
     "start": "tsx server.ts",
-    "test:safety": "tsx src/server/agentEngine.safety.test.ts"
+    "test:safety": "tsx src/server/agentEngine.safety.test.ts",
+    "test:alerts": "tsx src/utils/alertCross.test.ts",
+    "test": "npm run test:safety && npm run test:alerts"
   },
   "dependencies": {
     "@google/genai": "^2.24.0",
