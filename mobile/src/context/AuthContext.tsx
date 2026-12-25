@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { clearStoredSession, loadStoredSession, saveStoredSession } from '../sessionStore';
 import { api, setAuthToken, setUnauthorizedListener } from '../api';
 import { currentPushToken } from '../notifications';
 
@@ -30,7 +30,6 @@ const Ctx = createContext<AuthCtx | null>(null);
 function withinMs<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
   return Promise.race([p, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
 }
-const KEY = 'matrix.auth.v1';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -42,7 +41,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const raw = await AsyncStorage.getItem(KEY);
+        // M3: native reads SecureStore (migrating a legacy AsyncStorage session once); web keeps AsyncStorage.
+        const raw = await loadStoredSession();
         if (raw) {
           const u = JSON.parse(raw) as User;
           setAuthToken(u.token);
@@ -64,8 +64,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // (سطر 31-40 بهذا الملف). أثر التسريب الوحيد: الجلسة لن تنجو من إعادة تشغيل التطبيق إن فشل
     // التخزين، لا فشل login()/register()/logout() نفسها بواجهة المستخدم.
     try {
-      if (u) await AsyncStorage.setItem(KEY, JSON.stringify(u));
-      else await AsyncStorage.removeItem(KEY);
+      if (u) await saveStoredSession(JSON.stringify(u));
+      else await clearStoredSession();
     } catch {
       /* ignore */
     }
