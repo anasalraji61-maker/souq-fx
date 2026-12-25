@@ -1116,3 +1116,101 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 - لم ألمس `main` ولا `ui/polish-v1`.
 
 **التالي:** L6 — فحص مستقل قراءة فقط (15 بندًا كأقصى حد) ثم `## DeepSeek — L6 جاهز للمراجعة`.
+---
+
+## DeepSeek — L6 جاهز للمراجعة | 2026-12-25 18:12 (Asia/Baghdad)
+
+**فحص مستقل، قراءة فقط — بلا تعديل كود.** غطّى: `mobile/` · `backend/` (كل •.py خارج venv/tests) · `src/` · `desktop/` · `.github/workflows/ci.yml` · `docs/DEPLOYMENT.md` · `docs/RELEASE-MOBILE.md` · `eas.json`/`app.json`/`public/`. الأدلة من قراءة الكود + مخرجات CI/البناء الفعلية (لا تشغيل جهاز/بناء أصلي). مرتّبة: مانع إطلاق ← مهم ← يمكن تأجيله. **لا تكرار لـL1–L5** (ما يمسّها مذكور كامتداد صريح).
+
+### 🚫 مانع إطلاق
+
+**1. أول بناء أصلي (EAS) لم يُجرَّب، وCI لا يبني الأصلي ولا يصدّر Expo web.**
+- الدليل: `.github/workflows/ci.yml:58-75` — وظيفة mobile = `npm ci` + `tsc --noEmit` + `bash scripts/run-selftests.sh` فقط؛ لا prebuild/EAS/`expo export`. `mobile/eas.json` موجود بلا أن يُستخدم؛ `docs/RELEASE-MOBILE.md` (أول سطور): «لم يُشغَّل أي بناء EAS بعد — لا حساب Expo مربوط».
+- الخطر: تغييرات SDK 57 (expo 57.0.34، expo-audio، react-native-purchases 10.11، RN) لم تمرّ على Metro/prebuild/مترجم native؛ CI الأخضر يثبت الأنواع والمنطق فقط لا أن التطبيق يُبنى ويفتح.
+- التوصية: `eas build --profile preview` أولًا (APK داخلي) + إضافة `npx expo export --platform web` إلى CI (job أو خطوة mobile).
+
+**2. `projectId` غير موجود ⇒ تسجيل Push على الأجهزة لن يعمل.**
+- الدليل: `mobile/app.json:95-97` — `extra` فيه `appName` فقط (لا `extra.eas.projectId`)؛ `mobile/src/notifications.ts:162-167`: `projectId = Constants.expoConfig?.extra?.eas?.projectId ?? …projectId` ثم `Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined)`. على SDK 57 تحتاج projectId؛ بغيابه يرمي/يُرجع `null` (الدالة تلتقطه وتعيد null).
+- الخطر: تنبيهات الأسعار (الميزة المحورية) لا تصل للجهاز إطلاقًا رغم الكود السليم.
+- التوصية: `eas init` (يكتب projectId في app.json أو `EXPO_PUBLIC`/config) قبل أول بناء، ثم تحقق من وصول توكن إلى `push_tokens`.
+
+**3. بيع الاشتراكات مفعّل الشكل لكن `plan_enforcement` مطفأ افتراضيًا ⇒ المشتري لا يحصل على شيء.**
+- الدليل: `backend/plans.py:133-134` (`enforcement_on` يقرأ `plan_enforcement` والافتراضي `"0"`)، `:160-166` (`effective_limits` = كلها `None` حين الإنفاذ مغلق)؛ `backend/revenuecat.py:54-61` (`mobile_config.enabled` = webhook secret + iOS/Android key فقط)؛ `mobile/src/components/SubscriptionPlansPanel.tsx:71` (يظهر إن `cfg.enabled`)؛ و`AccountScreen.tsx:306` يركّبه **خارج** علَم الإحالة؛ للويب: `src/components/pricing/SubscriptionPlansScreen.tsx:2,161` + `backend/routers_billing.py:29` (Stripe checkout)؛ و`src/.../AuthPanel` يعرض ملاحظة `!plan.enforcement`.
+- الخطر: إن ضُبطت مفاتيح RevenueCat/Stripe قبل قلب `plan_enforcement=1` فالمستخدم يدفع والباقات كلها بلا فرق (وكل حساب مجاني يعمل بحدود «الأعلى» = بلا حدود).
+- التوصية: اشترط `plan_enforcement=1` قبل فتح أي مفتاح دفع (أو اجعل `mobile_config.enabled` يشترطه)، واختبر شراء→webhook→حدود.
+
+**4. خلف Proxy المنصّات السحابية: كل العملاء = IP واحد ⇒ الحدود والحصص تنهار.**
+- الدليل: `backend/run_api.py:16-18` `forwarded_allow_ips="127.0.0.1"` (Caddy على نفس الجهاز فقط)، و`backend/Dockerfile` CMD = `python run_api.py`؛ `backend/api_hardening.py:107` و`backend/main.py:1017,1115,3336` تستخدم `request.client.host`؛ و`docs/DEPLOYMENT.md:27-29,82` توصي **Railway/Render/Fly** (الوكيل عندهم ليس 127.0.0.1).
+- الخطر: على PaaS يرى الخادم IP الوكيل فقط ⇒ حد 600/دقيقة يصبح سقفًا **عامًّا** (موجات 429 للجميع)، تسجيل 20/ساعة عامًّا، «نسيت كلمة المرور» 5/15د عامًّا، وحصص الضيوف (`ip…`) مشتركة بين الجميع؛ وترتفع إساءة الاستخدام.
+- التوصية: اضبط الثقة بـX-Forwarded-For حسب النشر الفعلي (`forwarded_allow_ips` = نطاق الوكيل، أو Caddy/nginx على نفس الـVPS، مع uvicorn `proxy_headers`)، ولا تفتح `*` عمومًا (انتحال IP). **اختبر خلف النشر الفعلي** (curl من IPين).
+
+### ⚠️ مهم
+
+**5. الحصص اليومية (L2) تُعاد بأكاديمية الحسابات: التسجيل بلا تحقق بريد.**
+- الدليل: `backend/db.py:483` (`email_verified INTEGER NOT NULL DEFAULT 0`)، `backend/main.py:1056-1059` (التحقق اختياري لاحق)، `main.py:996-1019` (حد التسجيل 20/ساعة/IP فقط)، و`main.py:3333-3336` `_quota_owner` + `plans.route_take` ⇒ العدّاد بمفتاح `u{id}`.
+- الخطر: حساب جديد = 300 interrupt + 100 tts + 300 ai جديدة؛ ومع مشكلة (4) يصبح التسجيل أسهل. L2 يحدّ التكلفة لكل حساب لا إجماليًا.
+- التوصية (امتداد L2): اشترط بريدًا موثّقًا للمسارات المكلفة (أو حدًّا يوميًا عامًّا احتياطيًا للتكلفة).
+
+**6. توكن الجلسة يُحفظ في AsyncStorage بلا تشفير.**
+- الدليل: `mobile/src/context/AuthContext.tsx:3,45,67` (`AsyncStorage.setItem(KEY, JSON.stringify(u))` و`u` يحوي `token`)، ولا `expo-secure-store` في `mobile/package.json`.
+- الخطر: على جهاز مكسور/نسخة احتياطية/تصحيح يمكن استخراج توكن جلسة (30 يومًا). ليس مانعًا لإطلاق مغلق لكن يُصلح قبل جمهور عام.
+- التوصية: SecureStore/Keychain للتوكن (يبقى u بدون token في AsyncStorage).
+
+**7. `MATRIX_WORKERS>1` + محدّد المعدل في الذاكرة = حدّ فعلي مضاعف ×عدد العمال.**
+- الدليل: `backend/main.py:133` (`_RATE_LIMITER = RateLimiter(limit_from_env())` لكل عملية)، `backend/run_api.py:8,13` (`workers=MATRIX_WORKERS`)، `backend/api_hardening.py` (`deque` في الذاكرة)، `main.py:1090-1105` (`_FORGOT_IP_HITS` لكل عملية إلا مع shared_state).
+- الخطر: مع 4 عمال الحد 2400/دقيقة فعلًا لا 600، والعدّادات المحلية تتفرّق (تسجيل/نسيان). مع sqlite يزيد التنازع.
+- التوصية: ابدأ بـ`MATRIX_WORKERS=1` أو انقل حدود المعدل إلى Redis (المتغيرات `REDIS_*` موجودة).
+
+**8. لا اختبارات E2E/واجهة آلية: مسارات حرجة بلا شبكة أمان.**
+- الدليل: `package.json:8-12` (scripts: build/lint/test:safety/test:alerts فقط)؛ `.github/workflows/ci.yml` (web: tsc + safety + alerts + build؛ mobile: tsc + selftests)؛ `src/` يحوي اختبارين فقط (`src/server/agentEngine.safety.test.ts`، `src/utils/alertCross.test.ts`). لا Playwright ولا TestClient smoke لـ«تسجيل→دخول→تنبيه→حذف حساب» ولا لتوقيع webhook.
+- التوصية: smoke API (pytest موجود أصلًا) لمسارات الشراء/الـwebhook، وPlaywright لصفحتي تسجيل/شارت قبل الإطلاق (اختياري: job منفصل).
+
+**9. `supportsTablet: true` بلا واجهة/لقطات iPad جاهزة.**
+- الدليل: `mobile/app.json:39`؛ `docs/RELEASE-MOBILE.md` §4: App Store يشترط لقطات iPad (13 إنش) عند `supportsTablet` وإلا جعلَه `false`.
+- الخطر: رفض/تعطيل مراجعة إن أُرسل كما هو بلا لقطات آيباد أو اختبار تخطيط الآيباد.
+- التوصية: قرار أنس: `supportsTablet:false` للإصدار الأول أو تجهيز/اختبار لقطات iPad.
+
+**10. حزمة الويب الرئيسية 805KB (و133KB CSS) بلا تقسيم.**
+- الدليل: `vite.config.ts` بلا `build.rollupOptions`؛ مخرجات `npm run build`: `dist/assets/index-*.js` 805KB + `index-*.css` 133KB (تحذير Vite >500KB). الشاشات الثقيلة lazy بالفعل (Academy 139KB…) لكن chunk الدخول كبير.
+- التوصية (أداء web/موبايل-ويب): manualChunks لـrecharts/react + مراجعة الاستيرادات؛ قياس Lighthouse قبل/بعد.
+
+**11. ملصقات إتاحة VoiceOver ناقصة (لا تُعلن بعد).**
+- الدليل: `docs/RELEASE-MOBILE.md` §4 (Accessibility): `MatrixEdgeRails` (15 زرًّا) و`MatrixBottomDock` (9) بلا `accessibilityState`، ورقائق `AccountScreen` وبعض أزرار الانتظار تُقرأ «…». (الشرط ليس إلزاميًا للإطلاق لكنه يمنع إعلان VoiceOver.)
+- التوصية: تأجيل للنسخة التالية مع جولة جهاز.
+
+### 🕓 يمكن تأجيله
+
+**12. بوت تجريبي ميت: `agentEngine.ts` + `BotCommandCenter` + `server.ts` (سُجّل من L1).**
+- الدليل: `src/server/agentEngine.ts:341` (خطوة سعر عشوائية `Math.random`)؛ `BotCommandCenter.tsx:46` هو المرجع الوحيد لنفسه (لا مستورد له في الواجهة)؛ `server.ts` خادم Vite التجريبي بمسارات `/api/bot/*`. **غير داخل حزمة العميل** (يستورده `server.ts` والاختبار safety فقط).
+- التوصية: لا يُحذف الآن (كما طلبت المراجعة)؛ يُنقل لاحقًا إلى `dev/` أو يُحذف مع مسارات `/api/bot` التجريبية.
+
+**13. `bun.lock` قديم بجانب `package-lock.json` الجديد.**
+- الدليل: `bun.lock` آخر لمسة `e73718e2` (2026-10-01)؛ `package-lock.json` أُضيف في L3 (2026-12-25). مصدرا اعتماديات قد يختلفان (خصوصًا بعد رفع expo 57.0.34).
+- التوصية: احذف `bun.lock` أو وثّق npm فقط في README (حاليًا CI يستخدم `npm ci`).
+
+**14. لوحة الأخبار فارغة/غير مرخّصة (مخفيّة بعلَم).**
+- الدليل: `mobile/src/featureFlags.ts:11` `SHOW_NEWS_FEED = false`؛ `docs/RELEASE-MOBILE.md`: مصدرا ForexFactory XML (403) وDailyFX/feedburner (404) ميتان، والتقويم JSON فقط يحتاج مراجعة شروط. لا كود ناقص؛ قرار ترخيص/مصدر.
+- التوصية: يبقى مخفيًّا؛ أبقِ سطر «المصدر» جاهزًا عند الربط.
+
+**15. `desktop/` (Electron) خارج خطة المتجرين ولم يُختبر في الموجة.**
+- الدليل: `desktop/README.md` (Live→Bundled→Dev، يحمّل الويب البعيد)، `desktop/package-lock.json` محلي متسخ منذ ما قبل الموجة (لم أمسّه)، لا وظيفة CI له.
+- التوصية: لا تُعلقه بإطلاق الويب/المتجرين؛ أجّله أو اختبره منفصلًا.
+
+### ✅ فحوص سالبة (لا عيب وجدته — للتثبيت)
+- توقيع webhook: RevenueCat يقارن سرًّا بـ`secrets.compare_digest` ويرفض 404/401 قبل القراءة (`revenuecat.py:102-110`، `routers_billing.py:83-90`)؛ Stripe يتحقق من التوقيع ويرمي 400 لغير الصالح (`routers_billing.py:61-70` + `stripe_billing.handle_event`).
+- Admin/Moderation مغلقان عند غياب التوكن: `routers_admin.py:32-40` (404 إن لم يُضبط، 403 لغير المطابق) و`main.py:3238-3246`.
+- نسيان كلمة المرور لا يسرّب توكنًا: بلا SMTP يردّ 503 `email_unavailable` قبل إنشاء الرمز (`main.py:1113-1116`)؛ التجزئة `pbkdf2_sha256` 210,000 جولة (`db.py:580-581`).
+- صفحات `public/legal` و`manifest.webmanifest` و`sw.js` والأصول (icon/splash/notification) موجودة فعليًا؛ روابط legal داخل التطبيق موجودة (`AccountScreen.tsx:711-714`، `SubscriptionPlansPanel.tsx:180-183`).
+
+### ❗ اختلافات/ملاحظات صريحة على خطة Claude
+1. **«CI أخضر» في L3 لا يعني «التطبيق يُبنى»**: CI لا يبني native ولا يصدّر Expo web — أضفتُه كبند (1) وأرى أنه **مانع إطلاق** لا تحسين.
+2. **L2 ليس سقف تكلفة صلبًا**: الحصص لكل مالك (حساب/تثبيت/IP)، والتسجيل بلا تحقق بريد ⇒ حساب جديد يُصفّرها (بند 5). أرى إضافة «بريد موثّق للمسارات المكلفة أو سقف عام» قبل جمهور مفتوح. و«حد طول text في tts» كان موجودًا أصلًا (`max_length=5000`) فأبقيتُه واختبرته بدل اختراع رقم جديد — إن أردت أقل (مثل 1200) فقل.
+3. **L4: أوافق على ترك الـ7** — لا `--force`؛ لا إصلاح متاح ضمن SDK 57 (`react-native-svg` 15.x و`expo` 57.x). لا أرى داعيًا لتنزيل كبير.
+4. **هدف الويب**: أوافق توصيتك `src/` — فيه `public/legal` وmanifest/sw وPWA وL1 نظّف أسعاره؛ وتصدير `mobile/` (Expo web) لا يحمل صفحات `public/legal` (فهي بجذر المستودع) وسطحه مختلف. أوصي بإطلاق `src/`.
+5. **«إجماع المؤشرات»**: أوافق إخفاء الأسعار في نسخة المتجر وإبقاء التصويت (يبقى قرار أنس).
+6. **L5**: أوافق أن `public/legal` هي المرجع — أبقيتُ ملاحظة تناقض «المحادثات الخاصة» بين الصفحة وSTORE-PRIVACY البند 9 (لم أغيّر البند؛ القرار لك).
+7. **agentEngine**: أوافق «لا يُحذف الآن» — بند 12 مؤجّل وغير داخل حزمة الويب.
+8. **الاشتراكات**: الكود جاهز شكلًا لكن **لا أرى الإطلاق المدفوع ممكنًا قبل** ضبط `plan_enforcement=1` (بند 3) + مفاتيح المتاجر/الأسعار + بناء EAS (بند 1) — لا توافق على «الشراء جاهز»).
+9. **الأولوية عندي**: 1 → 2 → 3 → 4 ثم 5/6/7. البنود 10–15 لا تمنع إطلاقًا أول (مع قبول رفض الآيباد #9 إن بقي `supportsTablet`).
+
+**لم أعدّل أي كود في L6** (قراءة فقط) — هذا القسم فقط أُضيف إلى ملف التنسيق.
