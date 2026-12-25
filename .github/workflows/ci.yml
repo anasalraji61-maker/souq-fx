@@ -73,5 +73,9 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Typecheck
         run: npx tsc -p tsconfig.json --noEmit
-      - name: Selftests (127)
+      - name: Selftests (128)
         run: bash scripts/run-selftests.sh
+      - name: Expo export — web + iOS + Android bundles (M4)
+        run: npx expo export --platform all
+        env:
+          EXPO_NO_TELEMETRY: '1'
