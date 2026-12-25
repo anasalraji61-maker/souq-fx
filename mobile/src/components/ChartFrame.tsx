@@ -6,6 +6,7 @@ import { TimeframeBar } from './TimeframeBar';
 import { isTimeframe, type Timeframe } from '../timeframes';
 import { MatrixChart, type SyncTimeWindow } from '../chart/MatrixChart';
 import { formatPrice } from '../chart/math';
+import { ltr } from '../chart/bidi';
 import { useStickyPriceRef } from '../chart/useStickyPriceRef';
 import { formatPct, pctDirection } from '../chart/dailyChange';
 import { pipsBetween } from '../positionSize';
@@ -426,9 +427,9 @@ export function ChartFrame({
           <View style={styles.bareLine}>
             {headerPrice != null && !symbolSwitching && !noRealData ? (
               <Text style={[styles.barePrice, cellMode === 'column' && styles.barePriceColumn]} numberOfLines={1}>
-                {formatPrice(headerPrice, series.symbol, priceRef)}
+                {ltr(formatPrice(headerPrice, series.symbol, priceRef))}
                 {chgPct != null && cellMode === 'square' ? (
-                  <Text style={{ color: chgColor }}>{` ${formatPct(chgPct)}`}</Text>
+                  <Text style={{ color: chgColor }}>{` ${ltr(formatPct(chgPct))}`}</Text>
                 ) : null}
               </Text>
             ) : (
@@ -571,7 +572,7 @@ export function ChartFrame({
                       : undefined
                   }
                 >
-                  {formatPrice(headerPrice, series.symbol, priceRef)}
+                  {ltr(formatPrice(headerPrice, series.symbol, priceRef))}
                 </Text>
                 {replayPrice != null ? (
                   <Text style={[styles.liveTag, styles.liveTagMuted]} accessibilityLabel={t.mcReplayModeA11y}>
@@ -621,7 +622,7 @@ export function ChartFrame({
                     chgPct == null ? t.cfDayChangeNoneA11y : t.cfDayChangeA11y.replace('{pct}', formatPct(chgPct))
                   }
                 >
-                  {chgPct == null ? '—' : formatPct(chgPct)}
+                  {chgPct == null ? '—' : ltr(formatPct(chgPct))}
                 </Text>
               </>
             )}

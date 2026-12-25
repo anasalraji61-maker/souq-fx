@@ -27,7 +27,7 @@ text.secondary #94A3B8   control labels, headers
 text.muted     #64748B   units, hints, disabled
 accent         #2DD4BF   THE ONLY accent
 up             #22C55E   price direction only
-down           #EF4444   price direction only
+down           #F45B5B   price direction only (AA on bgPanel 5.04:1; was #EF4444 4.33:1)
 warn           #F59E0B   degraded/stale data only
 ```
 

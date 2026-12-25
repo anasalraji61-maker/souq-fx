@@ -30,12 +30,13 @@ import {
   subscribeWatchlistSaveError,
   type WatchlistSaveErrorCode,
 } from '../chart/watchlistStore';
-import { useDailyRefs } from '../chart/dailyRefStore';
+import { dailyRefPending, useDailyRefs } from '../chart/dailyRefStore';
+import { ltr } from '../chart/bidi';
 import { PriceFlash } from './PriceFlash';
 import { dailyChange, formatPct, tickDirection, type Direction } from '../chart/dailyChange';
 import { isCryptoSymbol } from '../chart/newsRisk';
 import { isForexMarketOpen } from '../chart/marketHours';
-import { useLastCloses } from '../hooks/useLastCloses';
+import { lastClosePending, useLastCloses } from '../hooks/useLastCloses';
 import { symbolGroupLabel } from './SymbolPairMenu';
 
 /** مدّة بقاء لون آخر تيك. عشرون ثانية: أطول كثيراً من تردّد تيكات زوجٍ نشط (فلا وميض بالسوق
@@ -414,6 +415,8 @@ export function WatchlistPanel({
                   ? t.wlNoPriceA11ySuffix
                   : '';
             const isDxy = sym === 'DXY';
+            /** «…» أثناء انتظار أول سعر/مرجع بدل «—» (التي تعني «غير متاح/فشل»). */
+            const priceLoading = price == null && (dailyRefPending(sym) || lastClosePending(sym));
             // تغيّر اليوم فقط مع سعر حيّ + مرجع حقيقي — لا نسبة من سعر افتراضي.
             const chgRaw = live != null && !tickIsDemo ? dailyChange(live, dailyRefs[sym]) : null;
             // حارس `headerChangePct` نفسه (>25%، الكريبتو −80…+400%: مرجع أداة أخرى) — كان رأس الشارت «—»
@@ -424,6 +427,7 @@ export function WatchlistPanel({
                 : null;
             const tickDir = live != null && !tickIsDemo ? tickDirs[sym]?.dir : undefined;
             const pctText = chg ? formatPct(chg.pct) : null;
+            const pctLoading = chg == null && live != null && !tickIsDemo && dailyRefPending(sym);
             /**
              * الجرس يقول «لك هنا مستوى ينتظر»، والرقم يقول كم يبعد عنه السوق الآن بنقاط **الأداة**
              * (`pipsBetween` بـpositionSize.ts، الموضع المبرهَن الوحيد لهذا الحساب — الين 0.01 لا
@@ -527,7 +531,7 @@ export function WatchlistPanel({
                           tickDir === 'down' && styles.priceDown,
                         ]}
                       >
-                        {price != null ? formatPrice(price, sym) : '—'}
+                        {price != null ? ltr(formatPrice(price, sym)) : priceLoading ? '…' : '—'}
                       </Text>
                     </PriceFlash>
                     {chg && pctText ? (
@@ -538,11 +542,10 @@ export function WatchlistPanel({
                           chg.dir === 'down' && styles.chgDown,
                         ]}
                       >
-                        {chg.dir === 'up' ? '▲ ' : chg.dir === 'down' ? '▼ ' : ''}
-                        {pctText}
+                        {ltr(`${chg.dir === 'up' ? '▲ ' : chg.dir === 'down' ? '▼ ' : ''}${pctText}`)}
                       </Text>
-                    ) : null}
-                    {armedText ? <Text style={styles.armedTag}>{armedText}</Text> : null}
+                    ) : pctLoading ? <Text style={styles.chg}>…</Text> : null}
+                    {armedText ? <Text style={styles.armedTag}>{ltr(armedText)}</Text> : null}
                   </View>
                 </Pressable>
                 {hoverSym === sym || revealSym === sym ? (

@@ -26,6 +26,7 @@ import { captureRef } from 'react-native-view-shot';
 import { ChartScrollLockContext } from './scrollLock';
 import * as Sharing from 'expo-sharing';
 import { buttons, colors, numeric, radii, selectedMarkerWidth, spacing } from '../theme';
+import { ToolIcon } from '../components/ToolIcon';
 import { isTimeframe, type Timeframe } from '../timeframes';
 import {
   dateJump,
@@ -580,24 +581,6 @@ const LENS_PRESETS: Record<LensMode, IndicatorId[]> = {
 const RAIL_HINT_HOVER_MS = 400;
 const RAIL_HINT_LONG_PRESS_MS = 400;
 const RAIL_HINT_SHOW_MS = 1400;
-
-const COMPACT_TOOL_ICONS: Record<DrawTool, string> = {
-  none: '⌖',
-  select: '↖',
-  trend: '╱',
-  ray: '↗',
-  channel: '⫽',
-  hline: '━',
-  hray: '⊢',
-  vline: '┃',
-  rect: '□',
-  fib: 'Φ',
-  zone: '▤',
-  note: 'T',
-  measure: '↔',
-  long: '⇡',
-  short: '⇣',
-};
 
 /** DESIGN-PRO §4 — علامة الاختيار الداخلية 2px أسفل الزرّ: الاختيار لا يُقال باللون وحده.
  * `accent` للاختيار الأساسي الوحيد بالمنطقة (§1)، وإلا محايدة. أداة `none` (المؤشّر، مختارة دائماً وقت السكون) محايدة:
@@ -7828,9 +7811,7 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
                   setPending(null);
                 }}
               >
-                <Text style={[styles.compactToolIcon, tool === t.id && styles.compactToolTextOn]}>
-                  {COMPACT_TOOL_ICONS[t.id]}
-                </Text>
+                <ToolIcon name={t.id} size={18} color={colors.text} />
                 {tool === t.id ? <SelMark accent={t.id !== 'none'} /> : null}
               </Pressable>
             ))}
@@ -14688,9 +14669,7 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
                   setPending(null);
                 }}
               >
-                <Text style={[styles.compactToolIcon, tool === t.id && styles.compactToolTextOn]}>
-                  {COMPACT_TOOL_ICONS[t.id]}
-                </Text>
+                <ToolIcon name={t.id} size={18} color={colors.text} />
                 {tool === t.id ? <SelMark accent={t.id !== 'none'} /> : null}
               </Pressable>
             ))}

@@ -37,6 +37,7 @@ import { FrameSizedGrid } from '../components/FrameSizedGrid';
 import { DEFAULT_LAYOUT } from '../chart/layoutStore';
 import { formatPrice } from '../chart/math';
 import { formatPct, isVerifiedTickKind, pctDirection } from '../chart/dailyChange';
+import { ltr } from '../chart/bidi';
 import { useMultiLiveTicks } from '../hooks/useMultiLiveTicks';
 import { isFreshTick, serverNowSec } from '../chart/dataSource';
 import { ensureWatchlistLoaded, subscribeWatchlist } from '../chart/watchlistStore';
@@ -959,7 +960,7 @@ export function ToolsScreen() {
                     <Text style={[styles.meta, { textAlign: align }]}>
                       {/* منازل السعر حسب الأداة لا حجم الرقم: كان هذا آخر موضع بالتطبيق يطبع سعراً خاماً
                           من الباك-إند — «157.4» للين و«1.085» لليورو بالسطر الذي يفتح عليه المتداول الشارت. */}
-                      {formatPrice(r.last, r.symbol)} · RSI {r.rsi} ·{' '}
+                      {ltr(formatPrice(r.last, r.symbol))} · RSI {r.rsi} ·{' '}
                       <Text
                         style={[
                           styles.hitPct,
@@ -967,7 +968,7 @@ export function ToolsScreen() {
                           pctDir === 'down' && styles.hitPctDown,
                         ]}
                       >
-                        {pctText}
+                        {ltr(pctText)}
                       </Text>{' '}
                       <Text style={styles.match}>{t.screenerChangeSpan}</Text>
                     </Text>

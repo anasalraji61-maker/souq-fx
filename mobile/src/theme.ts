@@ -1,4 +1,7 @@
 /** هوية MATRIX: عمق هادئ قريب من سلاسة الأنظمة الحديثة — دون تقليد واجهة Apple. */
+/** أحمر الاتجاه (#F45B5B) بصيغة r,g,b لاشتقاق الشفافيات منه (bearSoft/flashDown) بلا تكرار rgba قديمة. */
+const BEAR_RGB = '244,91,91';
+
 export const colors = {
   bg: '#0B1220',
   bgElevated: '#121A2B',
@@ -12,8 +15,11 @@ export const colors = {
   accent: '#2DD4BF',
   accentSoft: 'rgba(45, 212, 191, 0.14)',
   bull: '#22C55E',
-  /** DESIGN-PRO §1 `down` — اتجاه السعر فقط (كان #F43F5E وردياً، خارج اللوحة). */
-  bear: '#EF4444',
+  /** DESIGN-PRO §1 `down` — اتجاه السعر فقط (كان #F43F5E وردياً، خارج اللوحة).
+   *  التباين (WCAG 2.1، نصوص عادية ≥4.5:1): #EF4444 كان 4.33 على bgPanel (#162033) — أقل من AA
+   *  على البطاقات، و3.42 على صفّ مختار (selectedFill). #F45B5B يعطي 5.04 على bgPanel و5.79 على bg
+   *  و4.9 على bgElevated، ويبقى أحمر اتجاه واضحاً بجانب أخضر bull. */
+  bear: '#F45B5B',
   warn: '#F59E0B',
   highImpact: '#FB7185',
   dxy: '#38BDF8',
@@ -90,7 +96,7 @@ export const colors = {
   /** خلفية حمراء شفافة خفيفة (15%) لتمييز حالة "بيع/خسارة" مختارة — كانت مكرَّرة مرتين
    * بنفس الملف (`no`/`dirSellOn` بـVotePanel) لنفس الاستخدام بالضبط؛ وُحِّدت هنا بلا أي
    * تغيير بصري. */
-  bearSoft: 'rgba(239,68,68,0.15)',
+  bearSoft: `rgba(${BEAR_RGB},0.15)`,
   /** DESIGN-PRO §4 — تعبئة الاختيار المحايدة (صفّ/زرّ مختار): الاختيار لا يُقال باللون وحده،
    * فتقترن هذه التعبئة بعلامة `selectedMarkerWidth` بلون التأكيد لا بحدّ ونصّ ملوّنين. */
   selectedFill: 'rgba(255,255,255,0.06)',
@@ -129,7 +135,7 @@ export const numeric = {
 export const motion = {
   flash: 180,
   flashUp: 'rgba(34,197,94,0.12)',
-  flashDown: 'rgba(239,68,68,0.12)',
+  flashDown: `rgba(${BEAR_RGB},0.12)`,
 };
 
 /**

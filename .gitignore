@@ -10,3 +10,6 @@ backend/*.db
 mobile/_debug_photos/
 *.pyc
 .DS_Store
+
+# لقطات قبل/بعد لموجات تحسين الواجهة (تُشارَك بالمسارات ولا تُدفع مع الكود)
+ui/polish-v1-screens/

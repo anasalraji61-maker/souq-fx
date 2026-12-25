@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingTop: 6, paddingBottom: 2 },
   headRtl: { flexDirection: 'row-reverse' },
-  rec: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#EF4444' },
+  rec: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.bear },
   headText: { color: colors.textMuted, fontSize: 11, fontWeight: '500', flexShrink: 1 },
   caption: { color: colors.accent, fontSize: 12.5, fontWeight: '600', paddingHorizontal: 10, paddingBottom: 7, paddingTop: 2 },
 });

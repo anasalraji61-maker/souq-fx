@@ -67,7 +67,7 @@ export type Frame = {
 
 // ------------------------------------------------------------------ colours
 const BULL = '#22C55E';
-const BEAR = '#EF4444';
+const BEAR = '#F45B5B';
 const ACC = '#2DD4BF';
 const GOLD = '#E8B86D';
 const BLUE = '#60A5FA';

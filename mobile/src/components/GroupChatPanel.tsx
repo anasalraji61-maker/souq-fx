@@ -131,7 +131,10 @@ export function GroupChatPanel({ embedded }: { embedded?: boolean }) {
       {notice ? <Text style={[styles.notice, { textAlign: align }]}>{notice}</Text> : null}
       {!loaded ? <ActivityIndicator color={colors.accent} style={{ paddingVertical: spacing.lg }} /> : null}
       {loaded && !notice && visible.length === 0 ? (
-        <Text style={styles.empty}>{t.chatEmpty}</Text>
+        <View style={styles.emptyBox}>
+          <Text style={styles.emptyMark}>◈</Text>
+          <Text style={[styles.emptyText, { textAlign: align }]}>{t.chatEmpty}</Text>
+        </View>
       ) : null}
       <ScrollView style={styles.scroll} contentContainerStyle={{ gap: spacing.sm }}>
         {visible.map((m) => (
@@ -253,12 +256,20 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginTop: spacing.xs,
   },
-  empty: {
-    color: colors.textDim,
-    fontSize: 11,
-    textAlign: 'center',
+  emptyBox: {
+    alignItems: 'center',
+    gap: 6,
     paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.xs,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
+    backgroundColor: colors.bgElevated,
   },
+  emptyMark: { color: colors.textDim, fontSize: 20, fontWeight: '500' },
+  emptyText: { color: colors.textMuted, fontSize: 11.5, lineHeight: 17 },
   scroll: { flex: 1 },
   bubble: {
     backgroundColor: colors.bgElevated,

@@ -4,6 +4,7 @@ import { colors, radii, spacing, buttons, selectedMarkerWidth } from '../theme';
 import { type DrawTool, type LensMode } from '../chart/types';
 import { localizedDrawTools, localizedLenses } from '../chart/typeLabels';
 import type { EdgePanelId } from './MatrixSidePanel';
+import { ToolIcon } from './ToolIcon';
 import { useI18n } from '../i18n/I18nContext';
 import { SHOW_NEWS_FEED } from '../featureFlags';
 
@@ -20,25 +21,6 @@ type LeftProps = {
 type RightProps = {
   activePanel: EdgePanelId;
   onOpenPanel: (panel: EdgePanelId) => void;
-};
-
-/** كامل لا `Partial`: القناة والشعاع الأفقي وأداتا الشراء/البيع كانت تظهر «·» بالشريط والرصيف — أداة بلا علامة. */
-export const DRAW_MARK: Record<DrawTool, string> = {
-  none: '✚',
-  select: '⬚',
-  trend: '╱',
-  ray: '↗',
-  channel: '⫽',
-  hline: '―',
-  hray: '↦',
-  vline: '│',
-  rect: '▭',
-  fib: 'Ƒ',
-  zone: '▦',
-  note: 'T',
-  measure: '⌖',
-  long: '⤒',
-  short: '⤓',
 };
 
 export const LENS_MARK: Record<LensMode, string> = {
@@ -85,7 +67,9 @@ function useRailTip() {
 }
 
 type RailButtonProps = {
-  mark: string;
+  mark?: string;
+  /** أداة رسم: تُرسم أيقونة SVG بدل الرمز اليونيكودي. */
+  icon?: DrawTool;
   tip: string;
   a11yLabel: string;
   a11yHint?: string;
@@ -98,7 +82,7 @@ type RailButtonProps = {
   railTip: ReturnType<typeof useRailTip>;
 };
 
-function RailButton({ mark, tip, a11yLabel, a11yHint, on, expanded, neutralMarker, onPress, railTip }: RailButtonProps) {
+function RailButton({ mark, icon, tip, a11yLabel, a11yHint, on, expanded, neutralMarker, onPress, railTip }: RailButtonProps) {
   const ref = useRef<View>(null);
   return (
     <Pressable
@@ -127,7 +111,11 @@ function RailButton({ mark, tip, a11yLabel, a11yHint, on, expanded, neutralMarke
       onPressOut={railTip.hide}
     >
       {on ? <View style={[styles.railMarker, neutralMarker && styles.railMarkerNeutral]} /> : null}
-      <Text style={[styles.railMark, on && styles.railMarkOn]}>{mark}</Text>
+      {icon ? (
+        <ToolIcon name={icon} size={18} color={on ? colors.text : colors.textMuted} />
+      ) : (
+        <Text style={[styles.railMark, on && styles.railMarkOn]}>{mark}</Text>
+      )}
     </Pressable>
   );
 }
@@ -157,7 +145,7 @@ const DRAW_GROUPS: { id: string; tools: DrawTool[] }[] = [
   { id: 'position', tools: ['long', 'short'] },
 ];
 
-type RailMenuItem = { id: string; mark: string; label: string; hint?: string; on: boolean; a11yLabel: string };
+type RailMenuItem = { id: string; mark?: string; icon?: DrawTool; label: string; hint?: string; on: boolean; a11yLabel: string };
 
 function RailMenu({ top, items, onPick }: { top: number; items: RailMenuItem[]; onPick: (id: string) => void }) {
   return (
@@ -176,7 +164,11 @@ function RailMenu({ top, items, onPick }: { top: number; items: RailMenuItem[]; 
           onPress={() => onPick(it.id)}
         >
           {it.on ? <View style={[styles.railMarker, styles.railMarkerNeutral]} /> : null}
-          <Text style={[styles.railMark, it.on && styles.railMarkOn]}>{it.mark}</Text>
+          {it.icon ? (
+        <ToolIcon name={it.icon} size={18} color={it.on ? colors.text : colors.textMuted} />
+      ) : (
+        <Text style={[styles.railMark, it.on && styles.railMarkOn]}>{it.mark}</Text>
+      )}
           <View>
             <Text style={[styles.railMenuLabel, it.on && styles.railMarkOn]}>{it.label}</Text>
             {it.hint ? <Text style={styles.railMenuHint}>{it.hint}</Text> : null}
@@ -229,7 +221,7 @@ export function LeftDrawRail({ activeLens, activeTool, onLens, onTool, onQuad }:
     const g = DRAW_GROUPS.find((x) => x.id === menu.id);
     menuItems = (g?.tools ?? []).map((id) => ({
       id,
-      mark: DRAW_MARK[id],
+      icon: id,
       label: toolLabel.get(id) ?? id,
       on: id === activeTool,
       a11yLabel: `${t.drawToolA11yPrefix}${toolLabel.get(id) ?? id}`,
@@ -266,7 +258,7 @@ export function LeftDrawRail({ activeLens, activeTool, onLens, onTool, onQuad }:
             return (
               <RailButton
                 key={g.id}
-                mark={DRAW_MARK[id]}
+                icon={id}
                 tip={labels[0]}
                 a11yLabel={`${t.drawToolA11yPrefix}${labels[0]}`}
                 on={activeTool === id}
@@ -287,7 +279,7 @@ export function LeftDrawRail({ activeLens, activeTool, onLens, onTool, onQuad }:
           return (
             <View key={g.id} ref={(r) => { btnRefs.current[g.id] = r; }}>
               <RailButton
-                mark={DRAW_MARK[shown]}
+                icon={shown}
                 tip={activeLabel ?? groupLabel}
                 a11yLabel={`${t.drawToolA11yPrefix}${groupLabel}${activeLabel ? ` — ${activeLabel}` : ''}`}
                 a11yHint={t.railDrawGroupMenuHint}
