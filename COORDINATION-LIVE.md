@@ -1273,3 +1273,24 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 `npm run test:alerts` 14/14 ✅ · `tsc -p tsconfig.json --noEmit` 0 أخطاء ✅ · `npm run build` (vite) ✅ · `npm run test` (safety + alerts) ✅. (CI يُتحقق بعد الدفع.)
 
 **التالي:** F2 (عدالة `quoteHub` — الأقدم جلبًا أولًا + ضمان الخلية النشطة + اختبار 12 رمزًا/دقيقتين).
+---
+
+## DeepSeek — F2 جاهز للمراجعة | 2026-12-26 00:09 (Asia/Baghdad)
+
+**الكوميت:** `55573d3a` — `src/` + سكربت اختبار/CI.
+**الملفات:** `src/api/quoteHub.ts` · `src/api/quoteHub.test.ts` (جديد) · `src/components/terminal/TerminalScreen.tsx` · `src/App.tsx` · `package.json` · `.github/workflows/ci.yml`.
+
+### ما نُفّذ
+- **`quoteHub`:** أُعيد بناؤه بـ`createQuoteHub({fetchQuote, now})` (حقن للاختبار) مع **`fetchQuotesFair(symbols, {priority})`**: يخدم المخزّن/الجاري أولًا **بلا استهلاك ميزانية**، ثم يرتّب المعلّقين: **priority (الخلية النشطة) أولًا** ← ثم **الأقدم محاولةً أولًا** (الذي لم يُجرَّب أبدًا يسبق الجميع) ← ويجلب حتى نفاد نافذة 8/دقيقة. يعيد ما حصل عليه فقط. `fetchQuoteShared` المفرد باقٍ على نفس الـdedupe/الميزانية.
+- **`TerminalScreen.pollQuotes`:** دفعة واحدة `fetchQuotesFair(targets, {priority:[activeSym]})` حيث `activeSym` = رمز الخلية النشطة (من `activeCellId`، أُضيف للـdeps)؛ ثم يمرّ على النتائج بنفس منطق الشموع/التنبيهات. **`App.tsx`** يستخدم `fetchQuotesFair(targets, {priority:[activeSymbol]})` بدل الحلقة الثابتة.
+- **`package.json`:** `test:quotes` وأُضيف إلى `test`؛ **CI** (وظيفة web): خطوة `npm run test:quotes`.
+
+### الاختبارات (`src/api/quoteHub.test.ts` — 5/5 PASS)
+- **12 رمزًا تُستطلع كل 10ث لدقيقتين:** كلها تُجلب (أول جلب ≤ 120ث)، **الخلية النشطة تُجرَّب أولًا** وتُحدَّث في كل نافذة 60ث، ولا يتجاوز أي نافذة منزلقة 60ث **8 جلب** (24 جلبًا على 3 نوافذ 0/60/120ث).
+- **priority آخر القائمة** يُجلب أولًا؛ ثم **الذين لم يُجرَّبوا (H,I,J,K)** قبل إعادة جلب A..G.
+- dedupe (6ث) والطلب الجاري لا يستهلكان ميزانية؛ استنفاد الميزانية يعيد أقل (بلا رمي).
+
+### التحقق
+`tsc -p tsconfig.json --noEmit` 0 أخطاء ✅ · `npm run test` (safety + alerts 14 + quotes 5) ✅ · `npm run build` ✅. (CI بعد الدفع.)
+
+**التالي:** F3 (سقف IP إضافي + سقف عام للخادم للمسارات الثلاثة + اختبار تدوير المعرّفات).
