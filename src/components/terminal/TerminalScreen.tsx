@@ -23,7 +23,7 @@ import { PositionPanel } from '../trading/PositionPanel';
 import { OrderFlowPanel } from './OrderFlowPanel';
 import { updateLastCandleWithTick, TIMEFRAME_SECONDS } from '../../data/candleGenerator';
 import { getCandles, getMarketStatus, MarketStatus, localizedSessionLabels } from '../../api/market';
-import { fetchQuoteShared } from '../../api/quoteHub';
+import { fetchQuotesFair } from '../../api/quoteHub';
 import { AlertCrossGate } from '../../utils/alertCrossGate';
 import { loadDrawings, saveDrawings } from '../../api/drawings';
 import { onCloudSyncApplied } from '../../api/cloudSync';
@@ -440,18 +440,21 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
       }
 
       // Displayed symbols + symbols with active alerts (an alert on a symbol that is not on screen
-      // must still be checked). Alert symbols go first; duplicates are removed.
+      // must still be checked). After F2 the hub serves them FAIRLY: the active cell symbol first,
+      // then oldest-attempt-first, so no symbol is starved when the list exceeds the per-minute budget.
       const alertSymbols = alerts.filter((a) => a.active && !a.triggered).map((a) => a.symbol);
-      const targets = Array.from(new Set([...alertSymbols, ...cells.map((c) => c.symbol)]));
+      const activeSym = (cells.find((c) => c.id === activeCellId) || cells[0])?.symbol;
+      const targets = Array.from(new Set([...(activeSym ? [activeSym] : []), ...cells.map((c) => c.symbol), ...alertSymbols]));
       let gotRealQuote = false;
 
-      for (const sym of targets) {
-        if (isCancelled) break;
+      // One fair batch: dedupe/budget shared with App.tsx; returns only the quotes obtained now.
+      const quotes = await fetchQuotesFair(targets, { priority: activeSym ? [activeSym] : [] });
+      if (isCancelled) return;
+
+      for (const [sym, quote] of quotes) {
         try {
-          // Shared, deduped and budgeted (≤ 8 network quote fetches/min together with App.tsx).
-          const quote = await fetchQuoteShared(sym);
-          // Real server quotes only (provider/cache); demo/unavailable/over-budget never moves candles or alerts.
-          if (isCancelled || quote === null || quote.price === null || quote.isDemo || quote.dataKind === 'demo') continue;
+          // Real server quotes only (provider/cache); demo/unavailable never moves candles or alerts.
+          if (quote.price === null || quote.isDemo || quote.dataKind === 'demo') continue;
           realPricesRef.current[sym] = quote.price;
           quoteSeqRef.current[sym] = (quoteSeqRef.current[sym] ?? 0) + 1;
           gotRealQuote = true;
@@ -532,7 +535,7 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
       isCancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [cells, loadCellCandles, alerts]);
+  }, [cells, loadCellCandles, alerts, activeCellId]);
 
   useEffect(() => {
     cells.forEach((cell) => {

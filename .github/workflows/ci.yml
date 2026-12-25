@@ -51,6 +51,8 @@ jobs:
         run: npm run test:safety
       - name: Alert crossing test
         run: npm run test:alerts
+      - name: Quote fairness test (F2)
+        run: npm run test:quotes
       - name: Build (vite)
         run: npm run build
 

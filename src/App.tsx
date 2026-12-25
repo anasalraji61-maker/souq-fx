@@ -2,7 +2,7 @@ import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { LangId, DICTS, tl, fmt, setActiveLang } from './i18n/locales';
 import { MarketSymbol, Timeframe, ChartType, IndicatorSettings, PriceAlertItem } from './types/market';
 import { INITIAL_SYMBOLS } from './data/symbols';
-import { fetchQuoteShared } from './api/quoteHub';
+import { fetchQuotesFair } from './api/quoteHub';
 import { Header, AppTab } from './components/common/Header';
 import { TerminalScreen } from './components/terminal/TerminalScreen';
 import { OnboardingOverlay } from './components/common/OnboardingOverlay';
@@ -170,11 +170,12 @@ export default function App() {
       new Set([activeSymbol, ...alerts.filter((a) => a.active && !a.triggered).map((a) => a.symbol)])
     );
     const run = async () => {
-      for (const sym of targets) {
-        if (cancelled) return;
-        // Shared, deduped, budgeted (≤ 8 network quote fetches/min together with TerminalScreen).
-        const quote = await fetchQuoteShared(sym);
-        if (cancelled || quote === null || quote.price === null || quote.isDemo || quote.dataKind === 'demo') continue;
+      // One fair batch: the active symbol first, then oldest-attempt-first; dedupe/budget shared
+      // with TerminalScreen (≤ 8 network quote fetches/min for the shared provider key).
+      const quotes = await fetchQuotesFair(targets, { priority: [activeSymbol] });
+      if (cancelled) return;
+      for (const [sym, quote] of quotes) {
+        if (quote.price === null || quote.isDemo || quote.dataKind === 'demo') continue;
         const price = quote.price;
         setSymbols((prev) =>
           prev.map((s) =>
