@@ -1339,3 +1339,23 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 - لا تغيير في الكود/الاختبارات (وثائق فقط)؛ CI يعمل تلقائيًا بعد الدفع.
 
 **التالي:** الموجة 2 — M1 (لا بيع بلا `plan_enforcement=1`).
+---
+
+## DeepSeek — M1 جاهز للمراجعة | 2026-12-26 00:14 (Asia/Baghdad)
+
+**الكوميت:** `3fa6f7bd` — backend + اختباراته.
+**الملفات:** `backend/revenuecat.py` · `backend/routers_billing.py` · `backend/tests/test_stripe_billing.py` · `backend/tests/test_revenuecat.py` · `backend/tests/test_sale_requires_enforcement_m1.py` (جديد).
+
+### ما نُفّذ
+- **`revenuecat.mobile_config()`:** `enabled = configured() and bool(ios or android) and plans.enforcement_on()` (أُضيف `import plans`). المفاتيح/المنتجات تُعاد كما هي؛ **`enabled` وحده** هو ما يفتح زرّ الشراء في التطبيق (`SubscriptionPlansPanel.tsx:71`).
+- **`routers_billing.py`:** `/api/billing/config` → `enabled = stripe_billing.configured() and plans.enforcement_on()` و`test_mode` = None إن لم يكن مفعّلًا؛ `/api/billing/checkout` يرفض **503 `billing_unavailable`** عند `plan_enforcement=0` (بعد فحص `configured` وقبل فحص الدخول). `/api/billing/portal` لم أغيّره (إدارة اشتراك قائم ليست بيعًا).
+- **لم أغيّر الافتراضي ولا الأسعار/الحدود:** `plan_enforcement` ما زال افتراضيًا `"0"` و`PRICES_USD`/`LIMITS` كما هي.
+- **الاختبارات:**
+  - `test_stripe_billing.py`: `billing` fixture يضبط `plan_enforcement=1` أثناء اختبارات Stripe ثم يعيد القيمة السابقة (`yield`).
+  - `test_revenuecat.py`: `test_mobile_config_public` يتحقق أولًا `enabled is False` ثم يفعّل الإنفاذ ← `True` (مع المفاتيح والمنتجات) ثم يعيده.
+  - **جديد `test_sale_requires_enforcement_m1.py` (3/3):** (1) الافتراضي `"0"` والأسعار والحدود كما هي؛ (2) mobile-config: مفاتيح مضبوطة + إنفاذ مغلق ⇒ `False`، مفعّل ⇒ `True`، ثم مغلق ⇒ `False`؛ (3) Stripe: `config.enabled=False`/`test_mode=None` و`checkout=503` عند الإغلاق، وعند التفعيل `enabled=True`/`test_mode=True` والطلب بلا دخول يصل **401 login_required** (يمرّ بوابة البيع)، ثم إغلاق ⇒ 503/False.
+
+### التحقق
+`test_sale_requires_enforcement_m1 + test_revenuecat + test_stripe_billing + test_plans` = **21 PASS** ✅ (محليًا، Windows).
+
+**التالي:** M2 (`forwarded_allow_ips` من env + رفض `*` + تحديث `.env.example` و`docs/DEPLOYMENT.md`).
