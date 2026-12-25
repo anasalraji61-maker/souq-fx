@@ -159,14 +159,13 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
                   value={formSymbol}
                   onChange={(e) => {
                     setFormSymbol(e.target.value);
-                    const s = symbols.find((item) => item.symbol === e.target.value);
-                    if (s) setFormPrice(s.price.toString());
+                    setFormPrice('');
                   }}
                   className="w-full bg-[#0B1220] border border-[#243049] rounded-lg p-2 text-[#E8EEF9] font-mono text-xs min-h-[44px]"
                 >
                   {symbols.map((s) => (
                     <option key={s.symbol} value={s.symbol}>
-                      {s.symbol} ({s.price})
+                      {s.symbol}
                     </option>
                   ))}
                 </select>
@@ -190,7 +189,7 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
                   type="number"
                   step="any"
                   required
-                  placeholder={currentSymObj.price.toString()}
+                  placeholder="—"
                   value={formPrice}
                   onChange={(e) => setFormPrice(e.target.value)}
                   className="w-full bg-[#0B1220] border border-[#243049] rounded-lg p-2 text-[#E8EEF9] font-mono text-xs min-h-[44px]"
@@ -288,7 +287,7 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
                               </span>
                             ) : alt.active ? (
                               <span className="px-1.5 py-0.2 rounded text-[10px] bg-[#2DD4BF]/15 text-[#2DD4BF]">
-                                {symObj?.price}
+                                {'—'}
                               </span>
                             ) : (
                               <span className="px-1.5 py-0.2 rounded text-[10px] bg-zinc-800 text-zinc-400">

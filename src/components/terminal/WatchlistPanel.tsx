@@ -258,25 +258,21 @@ export const WatchlistPanel: React.FC<WatchlistPanelProps> = ({
     );
   }, [listSymbols, searchTerm]);
 
-  // Mini sparkline SVG generator (Part 6.2)
-  const renderSparkline = (item: MarketSymbol) => {
-    const isUp = item.change24h >= 0;
+  // Mini sparkline SVG generator (Part 6.2) — drawn ONLY from a real quote (price + change%),
+  // never from the placeholder price/high/low stored in the symbol catalogue.
+  const renderSparkline = (price: number, changePct: number) => {
+    const isUp = changePct >= 0;
     const stroke = isUp ? '#22C55E' : '#EF4444';
 
-    // Approximate 6-point normalized sparkline curve based on high/low/close
-    const min = item.low24h || item.price * 0.995;
-    const max = item.high24h || item.price * 1.005;
-    const range = max - min || 1;
+    const prev = changePct !== 0 ? price / (1 + changePct / 100) : price;
+    const lo = Math.min(prev, price);
+    const hi = Math.max(prev, price);
+    const span = hi - lo || Math.abs(price) * 0.0005 || 1;
 
-    const p0 = ((item.price - item.changePips * item.pipScale - min) / range) * 16;
-    const p1 = Math.max(2, Math.min(18, isUp ? p0 - 2 : p0 + 2));
-    const p2 = Math.max(2, Math.min(18, isUp ? p1 + 5 : p1 - 5));
-    const p3 = Math.max(2, Math.min(18, ((item.price - min) / range) * 16));
-
-    const y0 = 18 - p0;
-    const y1 = 18 - p1;
-    const y2 = 18 - p2;
-    const y3 = 18 - p3;
+    const y0 = 16 - ((prev - lo) / span) * 12;
+    const y3 = 16 - ((price - lo) / span) * 12;
+    const y1 = y0 + (y3 - y0) * 0.35 + 2;
+    const y2 = y0 + (y3 - y0) * 0.7 - 2;
 
     return (
       <svg className="w-10 h-5 shrink-0 overflow-visible" viewBox="0 0 40 20">
@@ -422,10 +418,14 @@ export const WatchlistPanel: React.FC<WatchlistPanelProps> = ({
                   </div>
                 </div>
 
-                {/* 2. Sparkline */}
-                <div className="flex items-center justify-center shrink-0">
-                  {renderSparkline(item)}
-                </div>
+                {/* 2. Sparkline — real quote only (no curve from placeholder data) */}
+              <div className="flex items-center justify-center shrink-0">
+                {hasReal ? (
+                  renderSparkline(quote!.price as number, quote!.changePct ?? 0)
+                ) : (
+                  <span className="text-[10px] text-[#64748B] w-10 text-center">—</span>
+                )}
+              </div>
 
                 {/* 3. Price */}
                 <div className="text-left font-mono text-xs font-semibold text-[#E8EEF9] whitespace-nowrap">

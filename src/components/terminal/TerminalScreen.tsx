@@ -21,7 +21,7 @@ import { AiCopilotPanel } from './AiCopilotPanel';
 import { OrderPanel } from '../trading/OrderPanel';
 import { PositionPanel } from '../trading/PositionPanel';
 import { OrderFlowPanel } from './OrderFlowPanel';
-import { generateCandles, updateLastCandleWithTick, TIMEFRAME_SECONDS } from '../../data/candleGenerator';
+import { updateLastCandleWithTick, TIMEFRAME_SECONDS } from '../../data/candleGenerator';
 import { getCandles, getQuote, getMarketStatus, MarketStatus, localizedSessionLabels } from '../../api/market';
 import { loadDrawings, saveDrawings } from '../../api/drawings';
 import { onCloudSyncApplied } from '../../api/cloudSync';
@@ -100,7 +100,6 @@ interface TerminalScreenProps {
   symbols: MarketSymbol[];
   activeSymbol: string;
   onSelectSymbol: (symbol: string) => void;
-  candles: Candle[];
   timeframe: Timeframe;
   onTimeframeChange: (tf: Timeframe) => void;
   chartType: ChartType;
@@ -163,7 +162,6 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
   symbols,
   activeSymbol,
   onSelectSymbol,
-  candles: masterCandles,
   timeframe: masterTimeframe,
   onTimeframeChange,
   chartType: masterChartType,
@@ -261,10 +259,12 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
       symbol: 'EURUSD',
       timeframe: '15m',
       chartType: 'candles',
-      candles: generateCandles(1.08538, '15m', 150),
+      candles: [],
+      isLoading: true,
+      isDemo: false,
       drawings: [],
       indicators: loadCellIndicators('cell-1'),
-      providerStatus: 'Provider',
+      providerStatus: 'Unavailable',
       marketStatus: 'Open',
     },
     {
@@ -272,10 +272,12 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
       symbol: 'XAUUSD',
       timeframe: '15m',
       chartType: 'candles',
-      candles: generateCandles(2745.5, '15m', 150),
+      candles: [],
+      isLoading: true,
+      isDemo: false,
       drawings: [],
       indicators: loadCellIndicators('cell-2'),
-      providerStatus: 'Provider',
+      providerStatus: 'Unavailable',
       marketStatus: 'Open',
     },
     {
@@ -283,10 +285,12 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
       symbol: 'GBPUSD',
       timeframe: '1h',
       chartType: 'candles',
-      candles: generateCandles(1.3025, '1h', 150),
+      candles: [],
+      isLoading: true,
+      isDemo: false,
       drawings: [],
       indicators: loadCellIndicators('cell-3'),
-      providerStatus: 'Provider',
+      providerStatus: 'Unavailable',
       marketStatus: 'Open',
     },
     {
@@ -294,10 +298,12 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
       symbol: 'USDJPY',
       timeframe: '4h',
       chartType: 'candles',
-      candles: generateCandles(152.4, '4h', 150),
+      candles: [],
+      isLoading: true,
+      isDemo: false,
       drawings: [],
       indicators: loadCellIndicators('cell-4'),
-      providerStatus: 'Provider',
+      providerStatus: 'Unavailable',
       marketStatus: 'Open',
     },
   ]);
@@ -307,52 +313,54 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
     loadAlerts().then((loaded) => setAlerts(loaded));
   }, []);
 
-  // Price Alert Trigger Check (Part 5.3) on every price change in frontend
+  // آخر سعر حقيقي لكل رمز من الخادم (getQuote) — مصدر إطلاق التنبيهات الوحيد.
+  const realPricesRef = useRef<Record<string, number>>({});
+  const [quoteVersion, setQuoteVersion] = useState(0);
+
+  // Price Alert Trigger Check: real server quotes only. A placeholder/simulated price never triggers.
   useEffect(() => {
     if (alerts.length === 0) return;
 
     let hasTriggered = false;
-    let updatedAlerts = false;
 
     const nextAlerts = alerts.map((alert) => {
       if (!alert.active || alert.triggered) return alert;
 
-      const sym = symbols.find((s) => s.symbol === alert.symbol);
-      if (!sym) return alert;
+      const price = realPricesRef.current[alert.symbol];
+      if (typeof price !== 'number') return alert;
 
       let isTriggered = false;
       switch (alert.condition) {
         case 'greater_than':
         case 'above':
-          isTriggered = sym.price >= alert.targetPrice;
+          isTriggered = price >= alert.targetPrice;
           break;
         case 'less_than':
         case 'below':
-          isTriggered = sym.price <= alert.targetPrice;
+          isTriggered = price <= alert.targetPrice;
           break;
         case 'crosses':
-          isTriggered = Math.abs(sym.price - alert.targetPrice) <= (sym.spread || 0.0002) * 1.5;
+          isTriggered = Math.abs(price - alert.targetPrice) <= 0.0003;
           break;
         case 'crosses_up':
-          isTriggered = sym.price >= alert.targetPrice;
+          isTriggered = price >= alert.targetPrice;
           break;
         case 'crosses_down':
-          isTriggered = sym.price <= alert.targetPrice;
+          isTriggered = price <= alert.targetPrice;
           break;
       }
 
       if (isTriggered) {
         hasTriggered = true;
-        updatedAlerts = true;
         const triggeredItem: PriceAlertItem = {
           ...alert,
           triggered: true,
           triggeredAt: new Date().toISOString(),
         };
 
-        setActiveNotification({ alert: triggeredItem, price: sym.price });
+        setActiveNotification({ alert: triggeredItem, price });
         playAlertChime();
-        const note = alertNotificationText(alert.symbol, String(alert.condition), alert.targetPrice, sym.price);
+        const note = alertNotificationText(alert.symbol, String(alert.condition), alert.targetPrice, price);
         void showSystemNotification(note.title, note.body, `alert-${alert.id}`);
         return triggeredItem;
       }
@@ -360,16 +368,16 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
       return alert;
     });
 
-    if (updatedAlerts) {
+    if (hasTriggered) {
       setAlerts(nextAlerts);
       saveAlerts(nextAlerts);
     }
-  }, [symbols, alerts]);
+  }, [quoteVersion, alerts]);
 
   // Track loaded drawings per cell (cellId -> symbol:timeframe)
   const loadedMapRef = useRef<Map<string, string>>(new Map());
 
-  // 1.2 Load real candles per cell with fallback and demo flag
+  // 1.2 Load real candles per cell. No synthetic fallback: failure ⇒ empty candles + «غير متاح».
   const loadCellCandles = useCallback(
     async (cellId: string, symbol: string, timeframe: Timeframe) => {
       setCells((prev) =>
@@ -378,39 +386,40 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
 
       try {
         const res = await getCandles(symbol, timeframe, 500);
+        const empty = res.candles.length === 0;
         setCells((prev) =>
           prev.map((c) => {
             if (c.id !== cellId) return c;
-            const providerStatus =
-              res.dataKind === 'provider'
-                ? 'Provider'
-                : res.dataKind === 'cache'
-                ? 'Cached'
-                : res.dataKind === 'demo'
-                ? 'Demo'
-                : 'Unavailable';
+            const providerStatus = empty
+              ? 'Unavailable'
+              : res.dataKind === 'provider'
+              ? 'Provider'
+              : res.dataKind === 'cache'
+              ? 'Cached'
+              : res.dataKind === 'demo'
+              ? 'Demo'
+              : 'Unavailable';
 
             return {
               ...c,
               candles: res.candles,
-              isDemo: res.isDemo,
-              changePct: res.isDemo ? null : res.changePct,
+              isDemo: !empty && res.isDemo,
+              changePct: empty || res.isDemo ? null : res.changePct,
               providerStatus,
               isLoading: false,
             };
           })
         );
       } catch {
-        const symObj = symbols.find((s) => s.symbol === symbol) || symbols[0];
-        const fallback = generateCandles(symObj?.price || 1.085, timeframe, 150);
         setCells((prev) =>
           prev.map((c) =>
             c.id === cellId
               ? {
                   ...c,
-                  candles: fallback,
-                  isDemo: true,
-                  providerStatus: 'Demo',
+                  candles: [],
+                  isDemo: false,
+                  changePct: null,
+                  providerStatus: 'Unavailable',
                   isLoading: false,
                 }
               : c
@@ -418,7 +427,7 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
         );
       }
     },
-    [symbols]
+    []
   );
 
   // Track loaded candles per cell (cellId -> symbol:timeframe)
@@ -447,12 +456,16 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
 
       // Unique visible symbols
       const uniqueSymbols = Array.from(new Set(cells.map((c) => c.symbol)));
+      let gotRealQuote = false;
 
       for (const sym of uniqueSymbols) {
         if (isCancelled) break;
         try {
           const quote = await getQuote(sym);
-          if (isCancelled || quote.price === null) continue;
+          // Real server quotes only (provider/cache); demo/unavailable never moves candles or alerts.
+          if (isCancelled || quote.price === null || quote.isDemo || quote.dataKind === 'demo') continue;
+          realPricesRef.current[sym] = quote.price;
+          gotRealQuote = true;
 
           setCells((prevCells) =>
             prevCells.map((cell) => {
@@ -516,6 +529,8 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
           // Ignore quote polling errors silently
         }
       }
+
+      if (gotRealQuote && !isCancelled) setQuoteVersion((v) => v + 1);
 
       if (!isCancelled) {
         timer = setTimeout(pollQuotes, 10000);
@@ -659,68 +674,44 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
   // Active cell reference
   const activeCell = cells.find((c) => c.id === activeCellId) || cells[0];
 
-  // Handle cell timeframe change
+  // Handle cell timeframe change — no synthetic candles: clear + loading, then the real fetch runs.
   const handleCellTimeframeChange = (cellId: string, tf: Timeframe) => {
+    const reset = {
+      candles: [] as Candle[],
+      isLoading: true,
+      isDemo: false,
+      changePct: null,
+      providerStatus: 'Unavailable' as const,
+    };
     if (syncTimeframe) {
-      setCells((prev) =>
-        prev.map((c) => {
-          const symObj = symbols.find((s) => s.symbol === c.symbol) || symbols[0];
-          return {
-            ...c,
-            timeframe: tf,
-            candles: generateCandles(symObj.price, tf, 150),
-          };
-        })
-      );
+      setCells((prev) => prev.map((c) => ({ ...c, timeframe: tf, ...reset })));
       onTimeframeChange(tf);
       return;
     }
 
-    setCells((prev) =>
-      prev.map((c) => {
-        if (c.id !== cellId) return c;
-        const symObj = symbols.find((s) => s.symbol === c.symbol) || symbols[0];
-        return {
-          ...c,
-          timeframe: tf,
-          candles: generateCandles(symObj.price, tf, 150),
-        };
-      })
-    );
+    setCells((prev) => prev.map((c) => (c.id !== cellId ? c : { ...c, timeframe: tf, ...reset })));
   };
 
   const handleTimeframeChange = (tf: Timeframe) => {
     handleCellTimeframeChange(activeCell.id, tf);
   };
 
-  // Handle symbol change
+  // Handle symbol change — clear + loading; the real candles come from the backend.
   const handleCellSymbolChange = (cellId: string, sym: string) => {
+    const reset = {
+      candles: [] as Candle[],
+      isLoading: true,
+      isDemo: false,
+      changePct: null,
+      providerStatus: 'Unavailable' as const,
+    };
     if (syncSymbol) {
-      setCells((prev) =>
-        prev.map((c) => {
-          const symObj = symbols.find((s) => s.symbol === sym) || symbols[0];
-          return {
-            ...c,
-            symbol: sym,
-            candles: generateCandles(symObj.price, c.timeframe, 150),
-          };
-        })
-      );
+      setCells((prev) => prev.map((c) => ({ ...c, symbol: sym, ...reset })));
       onSelectSymbol(sym);
       return;
     }
 
-    const symObj = symbols.find((s) => s.symbol === sym) || symbols[0];
-    setCells((prev) =>
-      prev.map((c) => {
-        if (c.id !== cellId) return c;
-        return {
-          ...c,
-          symbol: sym,
-          candles: generateCandles(symObj.price, c.timeframe, 150),
-        };
-      })
-    );
+    setCells((prev) => prev.map((c) => (c.id !== cellId ? c : { ...c, symbol: sym, ...reset })));
     if (cellId === activeCellId) {
       onSelectSymbol(sym);
     }
@@ -879,13 +870,16 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
       prev.map((c, i) => {
         const savedCell = layout.cells[i];
         if (!savedCell) return c;
-        const symObj = symbols.find((s) => s.symbol === savedCell.symbol) || symbols[0];
         return {
           ...c,
           symbol: savedCell.symbol,
           timeframe: savedCell.timeframe,
           chartType: savedCell.chartType,
-          candles: generateCandles(symObj.price, savedCell.timeframe, 150),
+          candles: [],
+          isLoading: true,
+          isDemo: false,
+          changePct: null,
+          providerStatus: 'Unavailable',
           indicators: savedCell.indicators || loadCellIndicators(c.id),
         };
       })
@@ -929,6 +923,9 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
   }, [cells, layoutSpec, maximizedCellId, isPhone, activeCellId]);
 
   const activeSymbolObj = symbols.find((s) => s.symbol === activeCell.symbol) || symbols[0];
+  // آخر سعر حقيقي للخلية النشطة (0 = لا سعر من الخادم) — لا بديل مختلق للوحة الأوامر/المساعد.
+  const activeLastCandle = activeCell.candles[activeCell.candles.length - 1];
+  const activeRealPrice = !activeCell.isDemo && activeLastCandle ? activeLastCandle.close : 0;
   const activeAlertsCount = alerts.filter((a) => a.active && !a.triggered).length;
 
   return (
@@ -962,7 +959,11 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
             title={tl().tm_116}
             className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#131E33] hover:bg-[#1A2A44] border border-[#233554] text-[#E8EEF9] font-bold font-mono transition-colors"
           >
-            <span className={`w-2 h-2 rounded-full shrink-0 ${activeCell.isDemo ? 'bg-amber-400' : 'bg-emerald-400'}`} />
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                activeCell.isDemo ? 'bg-amber-400' : activeCell.candles.length > 0 ? 'bg-emerald-400' : 'bg-[#475569]'
+              }`}
+            />
             <span className="text-sm tracking-wide">{activeCell.symbol}</span>
             <Search className="w-3 h-3 text-[#7B8DA8] ml-1" />
           </button>
@@ -973,12 +974,12 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
               <span className="hidden min-[1440px]:inline">{tl().tm_65}</span>
               <span className="min-[1440px]:hidden">{tl().tm_117}</span>
             </span>
-          ) : (
+          ) : activeCell.candles.length > 0 ? (
             <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-[#22C55E] text-[10px] font-bold font-sans">
               <span className="hidden min-[1440px]:inline">{tl().tm_118}</span>
               <span className="min-[1440px]:hidden">{tl().tm_119}</span>
             </span>
-          )}
+          ) : null}
 
           {/* 1.5 Market status badge in terminal header */}
           {marketStatus && (
@@ -1109,7 +1110,8 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
           {/* Price Alerts Trigger Button (Part 5) */}
           <button
             onClick={() => {
-              setAlertModalInitialPrice(activeSymbolObj.price);
+              const lc = activeCell.candles[activeCell.candles.length - 1];
+              setAlertModalInitialPrice(lc && !activeCell.isDemo ? lc.close : undefined);
               setIsAlertsOpen(true);
             }}
             title={tl().tm_138}
@@ -1465,15 +1467,12 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
           >
             {visibleCells.map((cell) => {
               const symObj = symbols.find((s) => s.symbol === cell.symbol) || symbols[0];
-              // Header price/change come from the cell's real data; the simulated symbol list is only a fallback.
+              // Header price/change come ONLY from the cell's real server data — never a simulated fallback.
               const lastCandle = cell.candles[cell.candles.length - 1];
-              const headPrice = !cell.isDemo && lastCandle ? lastCandle.close : symObj.price;
+              const hasReal = !cell.isDemo && lastCandle !== undefined;
+              const headPrice = hasReal ? lastCandle.close : null;
               const headChange =
-                !cell.isDemo && typeof cell.changePct === 'number'
-                  ? Number(cell.changePct.toFixed(2))
-                  : cell.isDemo
-                  ? symObj.change24h
-                  : null;
+                hasReal && typeof cell.changePct === 'number' ? Number(cell.changePct.toFixed(2)) : null;
               const isMax = maximizedCellId === cell.id;
               const isActive = activeCellId === cell.id;
 
@@ -1502,7 +1501,9 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
                       </select>
 
                       <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                        <span className="text-[#E8EEF9] font-bold">{headPrice.toFixed(symObj.precision)}</span>
+                        <span className="text-[#E8EEF9] font-bold">
+                          {headPrice !== null ? headPrice.toFixed(symObj.precision) : '—'}
+                        </span>
                         {headChange !== null && (
                           <span className={`font-semibold ${headChange >= 0 ? 'text-[#22C55E]' : 'text-[#EF4444]'}`}>
                             {headChange >= 0 ? '+' : ''}
@@ -1513,11 +1514,11 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
                           <span className="px-1.5 py-0.2 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[9px] font-bold font-sans">
                             {tl().tm_65}
                           </span>
-                        ) : (
+                        ) : cell.candles.length > 0 ? (
                           <span className="px-1.5 py-0.2 rounded bg-emerald-500/15 border border-emerald-500/30 text-[#22C55E] text-[9px] font-bold font-sans">
                             {tl().tm_119}
                           </span>
-                        )}
+                        ) : null}
                       </div>
                     </div>
 
@@ -1582,6 +1583,15 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
                         <span>{tl().tm_65}</span>
                       </div>
                     )}
+                    {/* لا شموع من الخادم: «غير متاح» بدل شارت فارغ صامت أو بيانات مختلقة */}
+                    {!cell.isLoading && cell.candles.length === 0 && (
+                      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-1.5 bg-[#060D19] pointer-events-none">
+                        <span className="text-xs font-bold text-[#A3B4D0] font-mono">{tl().t_unavailable}</span>
+                        <span className="text-[10px] text-[#7B8DA8] font-mono">
+                          {cell.symbol} · {cell.timeframe}
+                        </span>
+                      </div>
+                    )}
                     <MatrixChartCanvas
                       symbol={cell.symbol}
                       candles={cell.candles}
@@ -1629,7 +1639,7 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
                         )}
                       </div>
                       <span className="text-[10px] text-[#7B8DA8] font-mono">
-                        {headPrice.toFixed(symObj.precision)}
+                        {headPrice !== null ? headPrice.toFixed(symObj.precision) : '—'}
                       </span>
                     </div>
 
@@ -1833,7 +1843,7 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
               </div>
               <div className="flex-1 overflow-y-auto">
                 {tradingDrawerTab === 'orders' ? (
-                  <OrderPanel currentSymbol={activeSymbolObj.symbol} currentPrice={activeSymbolObj.price} />
+                  <OrderPanel currentSymbol={activeSymbolObj.symbol} currentPrice={activeRealPrice} />
                 ) : (
                   <PositionPanel />
                 )}
@@ -1870,7 +1880,7 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
       <AiCopilotPanel
         isOpen={isAiCopilotOpen}
         onClose={() => setIsAiCopilotOpen(false)}
-        activeSymbol={activeSymbolObj}
+        activeSymbol={{ ...activeSymbolObj, price: activeRealPrice }}
         timeframe={masterTimeframe}
       />
 

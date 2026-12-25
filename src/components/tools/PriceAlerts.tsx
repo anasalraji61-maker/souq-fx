@@ -94,7 +94,7 @@ export const PriceAlerts: React.FC<PriceAlertsProps> = ({
   };
 
   const handleTriggerTest = () => {
-    setTestBanner(fmt(tl().tm2_293, { sym: selectedSymObj.symbol, price: selectedSymObj.price }));
+    setTestBanner(fmt(tl().tm2_293, { sym: selectedSymObj.symbol, price: '—' }));
     setTimeout(() => {
       setTestBanner(null);
     }, 4500);
@@ -196,7 +196,7 @@ export const PriceAlerts: React.FC<PriceAlertsProps> = ({
               type="number"
               step="any"
               required
-              placeholder={selectedSymObj.price.toString()}
+              placeholder="—"
               value={formPrice}
               onChange={(e) => setFormPrice(e.target.value)}
               className="w-full bg-[#0B1220] border border-[#243049] rounded-lg p-2 text-[#E8EEF9] font-mono"

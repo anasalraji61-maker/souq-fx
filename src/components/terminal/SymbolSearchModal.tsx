@@ -83,9 +83,9 @@ export const SymbolSearchModal: React.FC<SymbolSearchModalProps> = ({
             symbol: r.symbol,
             name: r.name || localMatch?.name || r.symbol,
             category: r.category || localMatch?.category || 'forex',
-            price: localMatch?.price,
+            price: undefined as number | undefined,
             precision: localMatch?.precision || 4,
-            change24h: localMatch?.change24h || 0,
+            change24h: 0,
             spread: localMatch?.spread,
           };
         });
@@ -95,9 +95,9 @@ export const SymbolSearchModal: React.FC<SymbolSearchModalProps> = ({
       symbol: s.symbol,
       name: s.name,
       category: s.category,
-      price: s.price,
+      price: undefined as number | undefined,
       precision: s.precision,
-      change24h: s.change24h,
+      change24h: 0,
       spread: s.spread,
     }));
   }, [remoteResults, localFiltered, category, symbols]);

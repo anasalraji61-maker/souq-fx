@@ -1,8 +1,8 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { LangId, DICTS, tl, fmt, setActiveLang } from './i18n/locales';
-import { MarketSymbol, Candle, Timeframe, ChartType, IndicatorSettings, PriceAlertItem } from './types/market';
+import { MarketSymbol, Timeframe, ChartType, IndicatorSettings, PriceAlertItem } from './types/market';
 import { INITIAL_SYMBOLS } from './data/symbols';
-import { generateCandles, updateLastCandleWithTick } from './data/candleGenerator';
+import { getQuote } from './api/market';
 import { Header, AppTab } from './components/common/Header';
 import { TerminalScreen } from './components/terminal/TerminalScreen';
 import { OnboardingOverlay } from './components/common/OnboardingOverlay';
@@ -59,7 +59,8 @@ export default function App() {
   const [activeSymbol, setActiveSymbol] = useState<string>('EURUSD');
   const [timeframe, setTimeframe] = useState<Timeframe>('15m');
   const [chartType, setChartType] = useState<ChartType>('candles');
-  const [priceFlashMap, setPriceFlashMap] = useState<Record<string, 'up' | 'down'>>({});
+  // لا وميض أسعار من مصدر غير الخادم: الشارت وقائمة المتابعة لهما مصادر حقيقية خاصة بهما.
+  const priceFlashMap: Record<string, 'up' | 'down'> = {};
 
   // Mobile-first & PWA states (MEGA BATCH D)
   // Request to open a specific tool (e.g. the journal from the bottom bar); `at` lets the same request repeat.
@@ -141,9 +142,6 @@ export default function App() {
     showVolume: true,
   });
 
-  // Candlestick history for active symbol
-  const [candles, setCandles] = useState<Candle[]>([]);
-
   // Onboarding modal state
   const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
     return !localStorage.getItem('matrix_onboarding_seen');
@@ -163,106 +161,68 @@ export default function App() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Generate initial candles
+  // Real quotes only: the active symbol (header/order/AI context) and any symbol with an active
+  // alert. Prices move — and alerts fire — exclusively from the server quote; when the backend is
+  // down the quote is null, so nothing changes and nothing triggers. No random price simulation.
   useEffect(() => {
-    const sym = symbols.find((s) => s.symbol === activeSymbol) || symbols[0];
-    const initialCandles = generateCandles(sym.price, timeframe, 150);
-    setCandles(initialCandles);
-  }, [activeSymbol, timeframe]);
-
-  // Live market price simulation ticks (4.1: pause when tab hidden)
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) {
-        return;
-      }
-      setSymbols((prevSymbols) => {
-        let hasTriggered = false;
-        const flashes: Record<string, 'up' | 'down'> = {};
-
-        const updated = prevSymbols.map((sym) => {
-          const delta = (Math.random() - 0.495) * (sym.price * 0.0003);
-          const newPrice = +(sym.price + delta).toFixed(sym.precision);
-          const direction = delta >= 0 ? 'up' : 'down';
-          flashes[sym.symbol] = direction;
-
-          const pipScale = sym.pipScale || (sym.symbol.includes('JPY') ? 0.01 : sym.symbol.includes('XAU') ? 0.1 : 0.0001);
-          const spreadPips = sym.spread > 0 && sym.spread < 100 ? sym.spread : 1.0;
-          const halfSpread = (spreadPips * pipScale) / 2;
-          const newBid = +(newPrice - halfSpread).toFixed(sym.precision);
-          const newAsk = +(newPrice + halfSpread).toFixed(sym.precision);
-
-          return {
-            ...sym,
-            price: newPrice,
-            bid: newBid,
-            ask: newAsk,
-            change24h: +(sym.change24h + (delta / sym.price) * 100).toFixed(2),
-          };
-        });
-
-        setPriceFlashMap(flashes);
-
-        // Check alerts
-        setAlerts((prevAlerts) => {
-          const nextAlerts = prevAlerts.map((alert) => {
-            if (!alert.active || alert.triggered) return alert;
-            const sym = updated.find((s) => s.symbol === alert.symbol);
-            if (!sym) return alert;
-
-            const isTriggered =
-              (alert.condition === 'above' && sym.price >= alert.targetPrice) ||
-              (alert.condition === 'below' && sym.price <= alert.targetPrice);
-
-            if (isTriggered) {
-              hasTriggered = true;
-              const triggeredAlert = { ...alert, triggered: true };
-              setActiveNotificationAlert({
-                alert: triggeredAlert,
-                currentPrice: sym.price,
-              });
-
-              addAppNotification({
-                type: 'price_alert',
-                title: `${alert.symbol} (${alert.condition === 'above' ? '▲' : '▼'})`,
-                message: alert.note || fmt(tl().mx2_priceHit, { sym: sym.symbol, price: alert.targetPrice }),
-                symbol: alert.symbol,
-                level: 'danger',
-              });
-
-              if (soundEnabled) {
-                playAlertChime();
-              }
-
-              return triggeredAlert;
-            }
-
-            return alert;
+    let cancelled = false;
+    const targets = Array.from(
+      new Set([activeSymbol, ...alerts.filter((a) => a.active && !a.triggered).map((a) => a.symbol)])
+    );
+    const run = async () => {
+      for (const sym of targets) {
+        if (cancelled) return;
+        const quote = await getQuote(sym);
+        if (cancelled || quote.price === null || quote.isDemo || quote.dataKind === 'demo') continue;
+        const price = quote.price;
+        setSymbols((prev) =>
+          prev.map((s) =>
+            s.symbol === sym
+              ? {
+                  ...s,
+                  price,
+                  bid: quote.bid ?? s.bid,
+                  ask: quote.ask ?? s.ask,
+                  spread: quote.spread ?? s.spread,
+                  change24h: quote.changePct ?? s.change24h,
+                }
+              : s
+          )
+        );
+        const hits = alerts.filter(
+          (a) =>
+            a.symbol === sym &&
+            a.active &&
+            !a.triggered &&
+            ((a.condition === 'above' && price >= a.targetPrice) ||
+              (a.condition === 'below' && price <= a.targetPrice))
+        );
+        if (hits.length > 0) {
+          const hitIds = new Set(hits.map((a) => a.id));
+          setAlerts((prevAlerts) => prevAlerts.map((a) => (hitIds.has(a.id) ? { ...a, triggered: true } : a)));
+          const first = hits[0];
+          setActiveNotificationAlert({ alert: { ...first, triggered: true }, currentPrice: price });
+          addAppNotification({
+            type: 'price_alert',
+            title: first.symbol + (first.condition === 'above' ? ' (▲)' : ' (▼)'),
+            message: first.note || fmt(tl().mx2_priceHit, { sym: first.symbol, price: first.targetPrice }),
+            symbol: first.symbol,
+            level: 'danger',
           });
-
-          return hasTriggered ? nextAlerts : prevAlerts;
-        });
-
-        setTimeout(() => {
-          setPriceFlashMap({});
-        }, 700);
-
-        return updated;
-      });
-    }, 1400);
-
-    return () => clearInterval(interval);
-  }, [soundEnabled]);
-
-  // Update active candle with latest tick
-  useEffect(() => {
-    const currentSym = symbols.find((s) => s.symbol === activeSymbol);
-    if (!currentSym || candles.length === 0) return;
-
-    setCandles((prevCandles) => {
-      return updateLastCandleWithTick(prevCandles, currentSym.price, timeframe);
-    });
-  }, [symbols, activeSymbol, timeframe]);
+          if (soundEnabled) playAlertChime();
+        }
+      }
+    };
+    void run();
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void run();
+    }, 10000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [activeSymbol, alerts, soundEnabled]);
 
   // Alert actions
   const handleAddAlert = (newAlert: Omit<PriceAlertItem, 'id' | 'triggered' | 'active'>) => {
@@ -334,7 +294,6 @@ export default function App() {
               symbols={symbols}
               activeSymbol={activeSymbol}
               onSelectSymbol={setActiveSymbol}
-              candles={candles}
               timeframe={timeframe}
               onTimeframeChange={setTimeframe}
               chartType={chartType}
@@ -372,7 +331,6 @@ export default function App() {
                     symbols={symbols}
                     activeSymbol={activeSymbol}
                     onSelectSymbol={setActiveSymbol}
-                    candles={candles}
                     timeframe={timeframe}
                     onTimeframeChange={setTimeframe}
                     chartType={chartType}

@@ -1,6 +1,5 @@
 import { apiClient } from './client';
-import { Candle, Timeframe, MarketSymbol } from '../types/market';
-import { generateCandles } from '../data/candleGenerator';
+import { Candle, MarketSymbol } from '../types/market';
 import { INITIAL_SYMBOLS } from '../data/symbols';
 
 export interface MarketQuote {
@@ -101,28 +100,16 @@ export async function getCandles(
       };
     }
   } catch (err) {
-    console.warn(`[market] getCandles error for ${cleanSym}, falling back to generated data:`, err);
+    console.warn(`[market] getCandles failed for ${cleanSym}; reporting unavailable (no synthetic candles):`, err);
   }
 
-  // Safe fallback to generated demo candles with explicit isDemo flag
-  const symObj = INITIAL_SYMBOLS.find((s) => s.symbol === cleanSym);
-  const basePrice = symObj
-    ? symObj.price
-    : cleanSym.includes('JPY')
-    ? 150.0
-    : cleanSym.includes('XAU') || cleanSym.includes('GOLD')
-    ? 2700.0
-    : cleanSym.includes('OIL')
-    ? 72.0
-    : 1.085;
-  const tf = (timeframe as Timeframe) || '15m';
-  const fallback = generateCandles(basePrice, tf, limit);
+  // لا شموع مختلقة: فشل الجلب أو غياب البيانات ⇒ نتيجة فارغة موسومة «غير متاح».
   return {
-    candles: fallback,
-    isDemo: true,
-    dataKind: 'demo',
+    candles: [],
+    isDemo: false,
+    dataKind: 'unavailable',
     changePct: null,
-    lastPrice: fallback[fallback.length - 1]?.close ?? null,
+    lastPrice: null,
   };
 }
 

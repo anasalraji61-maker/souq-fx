@@ -28,8 +28,9 @@ export const AlertsPanel: React.FC<AlertsPanelProps> = ({
 }) => {
   const [isCreating, setIsCreating] = useState(false);
   const [symbol, setSymbol] = useState(activeSymbol || 'EURUSD');
+  // لا سعر مختلق في النموذج: يُملأ فقط من سعر حقيقي (initialPrice) وإلا يكتبه المتداول.
   const [targetPrice, setTargetPrice] = useState<string>(
-    initialPrice ? initialPrice.toString() : '1.0850'
+    initialPrice ? initialPrice.toString() : ''
   );
   const [condition, setCondition] = useState<AlertCondition>('crosses');
   const [note, setNote] = useState('');
@@ -86,8 +87,7 @@ export const AlertsPanel: React.FC<AlertsPanelProps> = ({
                 </span>
                 <button
                   onClick={() => {
-                    const curPrice = currentSymObj ? currentSymObj.price : 1.085;
-                    setTargetPrice(curPrice.toString());
+                    setTargetPrice(initialPrice ? initialPrice.toString() : '');
                     setIsCreating(true);
                   }}
                   className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#1C2E4A] hover:bg-[#2DD4BF] text-[#2DD4BF] hover:text-[#042F2E] font-bold text-xs transition-colors"
@@ -179,14 +179,13 @@ export const AlertsPanel: React.FC<AlertsPanelProps> = ({
                   value={symbol}
                   onChange={(e) => {
                     setSymbol(e.target.value);
-                    const s = symbols.find((item) => item.symbol === e.target.value);
-                    if (s) setTargetPrice(s.price.toString());
+                    setTargetPrice('');
                   }}
                   className="w-full px-3 py-1.5 bg-[#0B1220] border border-[#243049] rounded-lg text-xs text-[#E8EEF9] font-mono focus:outline-none focus:border-[#2DD4BF]"
                 >
                   {symbols.map((s) => (
                     <option key={s.symbol} value={s.symbol}>
-                      {s.symbol} ({s.name}) — {s.price.toFixed(s.precision)}
+                      {s.symbol} ({s.name})
                     </option>
                   ))}
                 </select>
