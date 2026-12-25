@@ -24,7 +24,7 @@ import { OrderFlowPanel } from './OrderFlowPanel';
 import { updateLastCandleWithTick, TIMEFRAME_SECONDS } from '../../data/candleGenerator';
 import { getCandles, getMarketStatus, MarketStatus, localizedSessionLabels } from '../../api/market';
 import { fetchQuoteShared } from '../../api/quoteHub';
-import { alertCrosses } from '../../utils/alertCross';
+import { AlertCrossGate } from '../../utils/alertCrossGate';
 import { loadDrawings, saveDrawings } from '../../api/drawings';
 import { onCloudSyncApplied } from '../../api/cloudSync';
 import { onSessionChange } from '../../api/session';
@@ -317,42 +317,38 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
 
   // آخر سعر حقيقي لكل رمز من الخادم (fetchQuoteShared) — مصدر إطلاق التنبيهات الوحيد.
   const realPricesRef = useRef<Record<string, number>>({});
-  // السعر الحقيقي السابق لكل رمز — حساب «العبور» بين سعرين حقيقيين (لا عتبة ثابتة).
-  const prevPricesRef = useRef<Record<string, number>>({});
+  // رقم تسلسل الاقتباسات لكل رمز: يزيد مع كل اقتباس حقيقي جديد. العبور يُحسب فقط على اقتباس
+  // وصل بعد إنشاء التنبيه أو إعادة تفعيله (لا على عبور سابق لإنشائه — مراجعة Claude F1).
+  const quoteSeqRef = useRef<Record<string, number>>({});
+  // بوابة العبور: تُسلّح التنبيه لحظة إنشائه/إعادة تفعيله وتتجاهل الأزواج الأقدم.
+  const crossGateRef = useRef(new AlertCrossGate());
   const [quoteVersion, setQuoteVersion] = useState(0);
 
   // Price Alert Trigger Check: real server quotes only. A placeholder/simulated price never triggers.
   useEffect(() => {
     if (alerts.length === 0) return;
 
+    const hits = new Set(crossGateRef.current.evaluate(alerts, realPricesRef.current, quoteSeqRef.current));
+    if (hits.size === 0) return;
+
     let hasTriggered = false;
-
     const nextAlerts = alerts.map((alert) => {
-      if (!alert.active || alert.triggered) return alert;
-
+      if (!hits.has(alert.id)) return alert;
       const price = realPricesRef.current[alert.symbol];
       if (typeof price !== 'number') return alert;
 
-      // Crossing is computed between the previous and current REAL prices, so it works on any
-      // instrument scale (EURUSD / XAUUSD / USDJPY) — no fixed 0.0003 threshold.
-      const isTriggered = alertCrosses(alert.condition, prevPricesRef.current[alert.symbol], price, alert.targetPrice);
+      hasTriggered = true;
+      const triggeredItem: PriceAlertItem = {
+        ...alert,
+        triggered: true,
+        triggeredAt: new Date().toISOString(),
+      };
 
-      if (isTriggered) {
-        hasTriggered = true;
-        const triggeredItem: PriceAlertItem = {
-          ...alert,
-          triggered: true,
-          triggeredAt: new Date().toISOString(),
-        };
-
-        setActiveNotification({ alert: triggeredItem, price });
-        playAlertChime();
-        const note = alertNotificationText(alert.symbol, String(alert.condition), alert.targetPrice, price);
-        void showSystemNotification(note.title, note.body, `alert-${alert.id}`);
-        return triggeredItem;
-      }
-
-      return alert;
+      setActiveNotification({ alert: triggeredItem, price });
+      playAlertChime();
+      const note = alertNotificationText(alert.symbol, String(alert.condition), alert.targetPrice, price);
+      void showSystemNotification(note.title, note.body, `alert-${alert.id}`);
+      return triggeredItem;
     });
 
     if (hasTriggered) {
@@ -456,9 +452,8 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
           const quote = await fetchQuoteShared(sym);
           // Real server quotes only (provider/cache); demo/unavailable/over-budget never moves candles or alerts.
           if (isCancelled || quote === null || quote.price === null || quote.isDemo || quote.dataKind === 'demo') continue;
-          const before = realPricesRef.current[sym];
-          if (typeof before === 'number' && before !== quote.price) prevPricesRef.current[sym] = before;
           realPricesRef.current[sym] = quote.price;
+          quoteSeqRef.current[sym] = (quoteSeqRef.current[sym] ?? 0) + 1;
           gotRealQuote = true;
 
           setCells((prevCells) =>
