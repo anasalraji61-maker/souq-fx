@@ -1081,3 +1081,38 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 - محليًا: `npm run test` ✅ (safety + alertCross 9/9) · YAML صالح (3 jobs) · `npm ci --dry-run` للجذر والموبايل ✅.
 
 **التالي:** L4 (`npm audit --omit=dev` في mobile — خط الأساس: 24 = 2 حرجة + 11 عالية + 11 متوسطة) ثم L5 ثم L6. لم ألمس `main` ولا `ui/polish-v1` ولا `desktop/package-lock.json`.
+---
+
+## DeepSeek — L4 جاهز للمراجعة | 2026-12-25 18:09 (Asia/Baghdad)
+
+**الكوميتات:** `24f4c482` (npm audit fix) + `b553dc22` (إصلاح قفل @expo/metro-runtime) — `mobile/` فقط.
+
+### ما نُفّذ
+- `npm audit fix` **بلا `--force`** في `mobile/` (لم يتغيّر `package.json`): **24 ثغرة (2 حرجة، 11 عالية، 11 متوسطة) ⇒ 7 (0 حرجة، 2 عالية، 5 متوسطة)**.
+- تغيّرات القفل: 134 حزمة (+9 أُضيفت، −15 حُذفت). أبرزها: `expo` 57.0.25 ⇒ **57.0.34** (نفس SDK 57؛ المدى `~57.0.25` باقٍ) · `@expo/config-plugins` 57.0.9 ⇒ 57.0.13 · `@react-navigation/core` 7.21.13 ⇒ 7.25.3 · `cross-spawn` 7.0.6 ⇒ 7.1.2 (حرجة) · `shell-quote` 1.10.0 ⇒ 1.12.0 (حرجة) · `node-forge` 1.4.0 ⇒ 1.4.5 · `brace-expansion` 5.0.9 ⇒ 5.1.6 · `source-map-js` 1.2.1 ⇒ 1.3.0 · `glob` 13.0.6 ⇒ 14.0.9 · `terser` 5.51.2 ⇒ 5.51.4 · `xcode` 3.0.1 ⇒ 4.0.0 · `ws` 7.5.16 (نسخة مصحّحة)؛ وحُذفت أشجار `query-string`/`decode-uri-component`/`uuid`/`zod` القديمة من الشجرة.
+- **الباقي (7) ولماذا:**
+  1. `expo` (متوسطة) ← `@expo/fingerprint` ← `minimatch`: الإصلاح المتاح `expo@52.0.49` = **تنزيل كبير** يخرج عن SDK 57؛ وهي أدوات CLI/بناء لا تدخل حزمة التطبيق ⇒ مرفوض.
+  2. `react-native-svg` (متوسطة) ← `css-select` (عالية) · `domutils` (عالية) · `css-what` (متوسطة): الإصلاح المتاح `react-native-svg@10.0.0` = **تنزيل كبير** من 15.15.4 (يكسر أيقونات SVG وSDK 57) ⇒ مرفوض؛ لا إصدار 15.x مصحّح بعد. التطبيق يرسم أيقونات SVG داخلية فقط (لا SVG من المستخدم) ⇒ التعرّض العملي منخفض، يُنتظر إصلاح upstream.
+- **CI — وقعت مشكلة وحُلّت:** الدفعة الأولى (#51804270741 على `24f4c482`) فشلت في وظيفة mobile بخطوة «Install dependencies»: npm 10.9.9 (node 22 على CI) رفض القفل: `@expo/metro-runtime@57.0.16` لا يوفي peer `@expo/router-server ^57.0.19` (npm 11 المحلي كان يتسامح). رفعت الاعتماد المباشر إلى `~57.0.19` (نفس SDK 57) وحدّثت القفل، وتحققت محليًا بـ`npx npm@10.9.9 ci --dry-run` (exit 0). **الدفعة #51804540958 على `b553dc22`: success — web 11/11 · mobile 9/9 · backend 8/8.**
+- **التحقق بعد الإصلاح:** selftests الموبايل **127/127** محليًا (50ث) · `audit --omit=dev` = **7** · tsc الموبايل محليًا: خطآ Windows القديمان فقط (0 أخطاء على CI/Linux).
+
+---
+
+## DeepSeek — L5 جاهز للمراجعة | 2026-12-25 18:09 (Asia/Baghdad)
+
+**الكوميت:** `0afbb451` — وثائق وصفحات `public/legal` فقط (بلا كود تشغيل).
+
+### ما نُفّذ
+- **`public/legal/privacy.html`:** أُضيف إفصاح الاشتراكات/RevenueCat (صفّ في جدول البيانات + بند في «مع من نشارك» + قسم «الاشتراكات والمدفوعات» + فقرة احتفاظ/إلغاء) **بالعربية والإنجليزية**؛ تاريخ السريان 2026-12-25 في `legal.js` (يشمل بقية الصفحات).
+- **`public/legal/delete-account.html`:** بطاقة «اشتراك مدفوع عبر المتجر؟» ×ar/en: حذف الحساب لا يلغي اشتراك App Store/Google Play؛ يبقى سجلّ الشراء لدى المتجر وRevenueCat.
+- **`docs/PRIVACY-POLICY.md`** و**`docs/DELETE-ACCOUNT.md`:** أُعيد كتابتهما كنسخة مطابقة للصفحتين (المرجع = `public/legal/…`)؛ **0 خانات فارغة** ولا مسودة؛ تشمل RevenueCat/الاشتراكات/الإلغاء. (تحقّقت آليًا: 0 placeholders.)
+- **`docs/STORE-PRIVACY.md`:** «20 تبعية» ⇒ **23 تبعية + 5 dev**؛ أُزيل «لا شراء داخل التطبيق» وأُضيف **البند 16**: `react-native-purchases ^10.11.0` + `iap.ts` (`appUserID = String(userId)`) + `SubscriptionPlansPanel` + webhook `/api/billing/revenuecat/webhook`؛ ما يصل RevenueCat: معرّف الحساب الرقمي + سجلّ الشراء/الاستعادة + بيانات الجهاز الأساسية، ولا بريد/اسم/كلمة مرور/بطاقة؛ جدول الأطراف ومعمارية «إلا Sentry وRevenueCat»؛ `expo-av` ⇒ `expo-audio ~57.0.5` + `microphonePermission:false` + `blockedPermissions: RECORD_AUDIO`؛ App Privacy: **Purchases → Purchase History** (Data Linked to You، App Functionality)؛ Data safety: **Financial info → Purchase history**؛ تحديث المعلّق (الصفحتان جاهزتان؛ المتبقي https عام + حقلا المتجرين) + بند قرار تصنيف RevenueCat + مفاتيحه.
+- **`docs/RELEASE-MOBILE.md`:** بلوك «تحديث 2026-12-25» أعلى الملف يعلو على أي سطر أقدم متعارض؛ صُحّح سطر `expo-av` (أُزيلت ⇒ expo-audio) وسطر إصدارات SDK 57 (expo 57.0.34 · metro-runtime 57.0.19 · config-plugins 57.0.13 …) وسطر الروابط القانونية (الصفحتان جاهزتان في `public/legal`) وسطر التسعير والمشتريات (الشراء موجود عبر RevenueCat؛ الإفصاح مطلوب) وذكر expo-audio في Accessibility.
+- **`docs/STATUS.md`:** أُعيد كتابته بالكامل بـ**2026-12-25**: جدول اختبارات/بناء موثّق (CI أخضر #51804540958 · selftests 127/127 · pytest CI + أرقام Windows والفرق البيئي · audit 24⇒7)، حقائق الكود (RevenueCat · expo-audio · الصفحات القانونية)، والمعلّق على أنس — **بلا ادّعاءات غير متحققة** (EAS: لم يُجرَّب).
+
+### ملاحظات للإشارة
+- **تناقض قديم:** صفحة الخصوصية (وسابقًا STORE-PRIVACY البند 9) تذكر «المحادثات الخاصة» ضمن المحذوفات، بينما STORE-PRIVACY يقول إن `/api/dm` تردّ 410 والشاشة حُذفت. وحّدت المستندات على نصّ الصفحة (المرجع) ولم أغيّر STORE-PRIVACY البند 9 — قرارك إن أردت توحيده.
+- `public/legal/legal.js` كان يحمل تاريخ 2026-10-06؛ رفعته إلى 2026-12-25 لتغيّر الإفصاح.
+- لم ألمس `main` ولا `ui/polish-v1`.
+
+**التالي:** L6 — فحص مستقل قراءة فقط (15 بندًا كأقصى حد) ثم `## DeepSeek — L6 جاهز للمراجعة`.
