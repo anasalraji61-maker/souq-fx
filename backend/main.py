@@ -3336,6 +3336,11 @@ def _quota_owner(user: dict | None, key: str | None, request: Request | None) ->
     return f"u{uid}" if uid else (f"k{key}" if key else f"ip{request.client.host if request and request.client else '?'}")
 
 
+def _client_ip(request: Request | None) -> str | None:
+    """Real client IP for the extra daily layers (None when there is no request object)."""
+    return request.client.host if request and request.client else None
+
+
 @app.post("/api/academy/tts")
 def academy_tts(
     body: AcademyTtsRequest,
@@ -3373,11 +3378,18 @@ def academy_tts(
 
     # 2) New synthesis: one unit from this route's own daily counter.
     owner = _quota_owner(user, key, request)
-    allowed, _used = plans.route_take("academy_tts_daily", owner)
+    allowed, _used, blocked_scope, blocked_max = plans.route_take(
+        "academy_tts_daily", owner, ip=_client_ip(request)
+    )
     if not allowed:
         raise HTTPException(
             status_code=429,
-            detail={"error": "plan_limit", "limit": "academy_tts_daily", "max": plans.route_daily_cap("academy_tts_daily")},
+            detail={
+                "error": "plan_limit",
+                "limit": "academy_tts_daily",
+                "scope": blocked_scope,
+                "max": blocked_max,
+            },
         )
 
     if tts.configured():
@@ -3419,11 +3431,18 @@ def academy_interrupt(
 
     # Independent daily counter for this route (LLM-backed). An unknown lecture (404 above) was not counted.
     owner = _quota_owner(user, key, request)
-    allowed, _used = plans.route_take("academy_interrupt_daily", owner)
+    allowed, _used, blocked_scope, blocked_max = plans.route_take(
+        "academy_interrupt_daily", owner, ip=_client_ip(request)
+    )
     if not allowed:
         raise HTTPException(
             status_code=429,
-            detail={"error": "plan_limit", "limit": "academy_interrupt_daily", "max": plans.route_daily_cap("academy_interrupt_daily")},
+            detail={
+                "error": "plan_limit",
+                "limit": "academy_interrupt_daily",
+                "scope": blocked_scope,
+                "max": blocked_max,
+            },
         )
 
     seg_title = "المقطع الحالي"
@@ -3590,11 +3609,14 @@ def ai_ask(
     uid = user["user_id"] if user else None
     owner = _quota_owner(user, key, request)
     ai_limit = plans.effective_limits(plans.user_plan(uid)["plan"]).get("ai_daily")
-    allowed, _used = plans.ai_take(owner, ai_limit)
+    # Three layers (F3): owner (plan limit / HARD_CAP), real client IP, and a server-wide daily total.
+    allowed, _used, blocked_scope, blocked_max = plans.route_take(
+        "ai_daily", owner, ip=_client_ip(request), owner_cap=ai_limit
+    )
     if not allowed:
         raise HTTPException(
             status_code=429,
-            detail={"error": "plan_limit", "limit": "ai_daily", "max": ai_limit if ai_limit is not None else plans.HARD_CAPS["ai_daily"]},
+            detail={"error": "plan_limit", "limit": "ai_daily", "scope": blocked_scope, "max": blocked_max},
         )
     q = body.question.strip()
     sym = market.canonical_symbol(body.symbol or "") or "EURUSD"

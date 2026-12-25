@@ -39,6 +39,27 @@ ROUTE_CAP_ENV = {
     "academy_tts_daily": "MATRIX_ACADEMY_TTS_DAILY",
 }
 
+# F3 (Claude review): the per-owner cap alone is bypassable — X-Install-Id is chosen by the client
+# and a new account resets the counter. Two extra layers, checked for the three expensive routes:
+#   - per real client IP (independent of X-Install-Id / account), env: *_DAILY_PER_IP
+#   - one server-wide daily total per route, env: *_DAILY_GLOBAL
+# 0 disables a layer; absent/invalid/negative -> default below.
+ROUTE_IP_CAP_ENV = {
+    "ai_daily": "MATRIX_AI_DAILY_PER_IP",
+    "academy_interrupt_daily": "MATRIX_ACADEMY_INTERRUPT_DAILY_PER_IP",
+    "academy_tts_daily": "MATRIX_ACADEMY_TTS_DAILY_PER_IP",
+}
+ROUTE_GLOBAL_CAP_ENV = {
+    "ai_daily": "MATRIX_AI_DAILY_GLOBAL",
+    "academy_interrupt_daily": "MATRIX_ACADEMY_INTERRUPT_DAILY_GLOBAL",
+    "academy_tts_daily": "MATRIX_ACADEMY_TTS_DAILY_GLOBAL",
+}
+DEFAULT_IP_CAPS = {"ai_daily": 300, "academy_interrupt_daily": 300, "academy_tts_daily": 100}
+DEFAULT_GLOBAL_CAPS = {"ai_daily": 3000, "academy_interrupt_daily": 1500, "academy_tts_daily": 500}
+# Synthetic owner keys inside route_usage for the extra layers (real owner keys are u{id}/k{..}/ip{host}).
+IP_KEY_PREFIX = "ip|"
+GLOBAL_KEY = "*"
+
 DEFAULT_PAYMENT_INSTRUCTIONS = (
     "للاشتراك: حوّل قيمة الباقة عبر زين كاش أو FIB، ثم أرسل اسم المستخدم وصورة التحويل إلى بريد الدعم. "
     "نفعّل باقتك خلال ساعات."
@@ -332,34 +353,94 @@ def route_daily_cap(kind: str) -> int:
     return int(HARD_CAPS.get(kind, 0))
 
 
-def route_take(kind: str, owner: str) -> tuple[bool, int]:
-    """Count one call of an expensive route for today. Returns ``(allowed, used_after)``.
+def _int_from_env(name: str, default: int) -> int:
+    """Read a non-negative int from the env; absent/invalid/negative -> default."""
+    raw = (os.getenv(name, "") or "").strip() if name else ""
+    if raw:
+        try:
+            value: int | None = int(raw)
+        except ValueError:
+            value = None
+        if value is not None and value >= 0:
+            return value
+    return default
 
-    Each route has its own independent daily counter; the caller must NOT call this for a cached
-    response (cached audio/text costs nothing and must not consume the user's daily allowance).
-    A blocked call is not counted and a rejected request never extends the allowance.
+
+def route_ip_daily_cap(kind: str) -> int:
+    """Daily cap per real client IP for an expensive route (0 = disabled)."""
+    return _int_from_env(ROUTE_IP_CAP_ENV.get(kind, ""), int(DEFAULT_IP_CAPS.get(kind, 0)))
+
+
+def route_global_daily_cap(kind: str) -> int:
+    """Server-wide daily total for an expensive route (0 = disabled)."""
+    return _int_from_env(ROUTE_GLOBAL_CAP_ENV.get(kind, ""), int(DEFAULT_GLOBAL_CAPS.get(kind, 0)))
+
+
+def route_take(
+    kind: str,
+    owner: str,
+    ip: str | None = None,
+    owner_cap: int | None = None,
+) -> tuple[bool, int, str, int]:
+    """Count one call of an expensive route for today across THREE daily ceilings.
+
+    Layers, checked in this order (each has its own row in ``route_usage``):
+      1. ``owner``  — account -> X-Install-Id -> IP as before (``owner_cap`` overrides the default;
+         a plan limit passed for AI is still capped by ``HARD_CAPS[kind]``);
+      2. ``ip``     — the real client IP (``ip|...``); a fresh X-Install-Id or a new account cannot
+         reset it (F3);
+      3. ``global`` — one server-wide total per route (``*``), env-tunable (F3).
+    Returns ``(allowed, owner_used_after, blocked_scope, max)``; ``blocked_scope`` is ``""`` when
+    allowed and ``"owner" | "ip" | "global"`` when refused (with the cap that blocked it).
+    A blocked call is not counted in any layer and never extends an allowance. Callers must NOT
+    call this for a cached/free response (cached audio costs nothing and is not counted).
+    ``ip=None`` skips the IP layer (kept for direct unit calls / older callers).
     """
-    cap = route_daily_cap(kind)
+    hard = int(HARD_CAPS.get(kind, 0))
+    if owner_cap is not None:
+        cap = min(int(owner_cap), hard) if hard > 0 else int(owner_cap)
+    else:
+        cap = route_daily_cap(kind)
+    ip_cap = route_ip_daily_cap(kind)
+    global_cap = route_global_daily_cap(kind)
+    ip = (ip or "").strip()
+    ip_key = f"{IP_KEY_PREFIX}{ip}" if ip else None
     day = _today()
     with db._conn() as c:
         _ensure(c)
         c.execute("BEGIN IMMEDIATE")
-        row = c.execute(
-            "SELECT n FROM route_usage WHERE kind=? AND owner=? AND day=?", (kind, owner, day)
-        ).fetchone()
-        used = int(row["n"]) if row else 0
-        if cap > 0 and used >= cap:
-            return False, used
-        c.execute(
-            "INSERT INTO route_usage(kind, owner, day, n) VALUES(?,?,?,1) "
-            "ON CONFLICT(kind, owner, day) DO UPDATE SET n=n+1",
-            (kind, owner, day),
-        )
+
+        def used_of(key: str) -> int:
+            row = c.execute(
+                "SELECT n FROM route_usage WHERE kind=? AND owner=? AND day=?", (kind, key, day)
+            ).fetchone()
+            return int(row["n"]) if row else 0
+
+        owner_used = used_of(owner)
+        if cap > 0 and owner_used >= cap:
+            return False, owner_used, "owner", cap
+        if ip_key and ip_cap > 0:
+            ip_used = used_of(ip_key)
+            if ip_used >= ip_cap:
+                return False, owner_used, "ip", ip_cap
+        if global_cap > 0:
+            global_used = used_of(GLOBAL_KEY)
+            if global_used >= global_cap:
+                return False, owner_used, "global", global_cap
+
+        # All layers pass: count one unit in each applicable layer (same transaction).
+        keys = [owner] + ([ip_key] if ip_key else []) + [GLOBAL_KEY]
+        for key in keys:
+            c.execute(
+                "INSERT INTO route_usage(kind, owner, day, n) VALUES(?,?,?,1) "
+                "ON CONFLICT(kind, owner, day) DO UPDATE SET n=n+1",
+                (kind, key, day),
+            )
         c.execute(
             "DELETE FROM route_usage WHERE day<?",
             (time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 86400)),),
         )
-    return True, used + 1
+    return True, owner_used + 1, "", 0
 
 
 def route_used_today(kind: str, owner: str) -> int:

@@ -61,3 +61,18 @@ def _fresh_ws_order(monkeypatch):
     import twelve_data_ws
 
     monkeypatch.setattr(twelve_data_ws, "_PROVIDER_TS", {})
+
+
+@pytest.fixture(autouse=True)
+def _reset_daily_quota_counters():
+    """F3 layered daily caps are DB-backed: reset the usage tables before each test so one test
+    (or an earlier local run on the shared test DB) cannot exhaust another test's daily allowance."""
+    import db
+
+    try:
+        with db._conn() as c:
+            c.execute("DELETE FROM ai_usage")
+            c.execute("DELETE FROM route_usage")
+    except Exception:
+        pass
+    yield
