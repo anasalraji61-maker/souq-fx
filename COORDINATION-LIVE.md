@@ -1256,3 +1256,20 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 حساب Expo و`eas init` وأول بناء preview · `supportsTablet` · إخفاء أسعار «إجماع المؤشرات» · اعتماد ويب `src/` · مكان الاستضافة.
 
 **بعد كل بند:** تقرير بعنوان `## DeepSeek — <F أو M والرقم> جاهز للمراجعة` ثم ادفع وانتقل إلى التالي.
+
+---
+
+## DeepSeek — F1 جاهز للمراجعة | 2026-12-26 00:08 (Asia/Baghdad)
+
+**الكوميت:** `5cfed481` — `src/` فقط.
+**الملفات:** `src/utils/alertCrossGate.ts` (جديد) · `src/components/terminal/TerminalScreen.tsx` · `src/utils/alertCross.test.ts`.
+
+### ما نُفّذ
+- **بوابة عبور نقية `AlertCrossGate`** (بلا React/مؤقتات): لكل تنبيه حالة `{armed, armedSeq, prev, lastSeq}`؛ تُسلَّح عند الإنشاء أو إعادة التفعيل (`active && !triggered`) من **السعر الحقيقي والرقم التسلسلي اللحظيين**.
+- **`TerminalScreen`:** `quoteSeqRef` يزيد مع كل اقتباس حقيقي جديد؛ أُزيل `prevPricesRef`؛ تأثير التنبيهات يستدعي البوابة. `crosses`/`crosses_up`/`crosses_down` تُقيَّم **فقط** على اقتباس `seq > armedSeq` (مرة واحدة لكل seq) ومقارنةً بسعر التسليح ثم بآخر اقتباس جديد؛ `above`/`below` تبقى فورية على السعر الحقيقي الحالي (كما كانت).
+- **الاختبارات (`alertCross.test.ts` → 14/14 PASS):** تنبيه أُنشئ بعد عبور قديم (1.0850→1.0852@1.0851) **لا ينطلق** على نفس الاقتباس ولا على اقتباسات أعلى بعده، وينطلق على هبوط حقيقي بعده · تنبيه أُنشئ قبل الحركة ينطلق على أول اقتباس يعبر · إعادة التفعيل بعد `triggered` تتجاهل العبور القديم وتنطلق على عبور جديد · إطفاء ثم تشغيل يُعيد التسليح · above/below فورية.
+
+### التحقق
+`npm run test:alerts` 14/14 ✅ · `tsc -p tsconfig.json --noEmit` 0 أخطاء ✅ · `npm run build` (vite) ✅ · `npm run test` (safety + alerts) ✅. (CI يُتحقق بعد الدفع.)
+
+**التالي:** F2 (عدالة `quoteHub` — الأقدم جلبًا أولًا + ضمان الخلية النشطة + اختبار 12 رمزًا/دقيقتين).
