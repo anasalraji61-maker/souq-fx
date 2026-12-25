@@ -10229,7 +10229,7 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
                 top: sg.top - 1,
                 width: sg.len,
                 height: 2,
-                backgroundColor: colors.bear,
+                backgroundColor: '#EF4444',
                 transform: [{ rotate: `${sg.deg}deg` }],
                 transformOrigin: 'left center',
               }}
