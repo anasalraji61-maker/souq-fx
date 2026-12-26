@@ -1516,4 +1516,6 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 ### التحقق
 راجعت أسماء المتغيّرات/الملفات مقابل الكود: `EXPO_PUBLIC_API_URL` (apiHost.ts) · `preview` في `eas.json` (APK/internal/preview environment) · `extra.eas.projectId` (notifications.ts) · `python run_api.py`. لم أنفّذ البناء. (صيغة `eas env:create` حسب وثائق EAS CLI والبديل من اللوحة مذكور.)
 
+**CI بعد الدفع: run #51912402291 على `ed3635c8` = success** (web · backend · mobile: tsc + selftests 128 + `expo export --platform all`).
+
 **حالة الموجة 3:** P1 ✓ · P2 ✓ · P3 ✓ · P4 ✓ — التقارير الأربعة مدفوعة. بانتظار مراجعة Claude، ثم خطوة أنس: حساب Expo/`eas init`/أول بناء preview.
