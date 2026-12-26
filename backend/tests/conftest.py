@@ -71,7 +71,6 @@ def _reset_daily_quota_counters():
 
     try:
         with db._conn() as c:
-            c.execute("DELETE FROM ai_usage")
             c.execute("DELETE FROM route_usage")
     except Exception:
         pass

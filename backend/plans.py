@@ -99,14 +99,6 @@ def migrate(c: sqlite3.Connection) -> None:
             updated_at REAL NOT NULL
         )"""
     )
-    c.execute(
-        """CREATE TABLE IF NOT EXISTS ai_usage (
-            owner TEXT NOT NULL,
-            day TEXT NOT NULL,
-            n INTEGER NOT NULL DEFAULT 0,
-            PRIMARY KEY(owner, day)
-        )"""
-    )
     # Independent daily counters for other expensive routes (academy interruption / narration).
     c.execute(
         """CREATE TABLE IF NOT EXISTS route_usage (
@@ -300,37 +292,16 @@ def subscription_stats() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------------------------
-# AI usage (per account, or per device for guests)
+# Daily quota helpers — one table for every expensive route (including /api/ai/ask)
 
 
 def _today() -> str:
     return time.strftime("%Y-%m-%d", time.gmtime())
 
 
-def ai_take(owner: str, limit: int | None) -> tuple[bool, int]:
-    """Count one AI question for today. Returns (allowed, used_after)."""
-    cap = HARD_CAPS["ai_daily"] if limit is None else min(limit, HARD_CAPS["ai_daily"])
-    day = _today()
-    with db._conn() as c:
-        _ensure(c)
-        c.execute("BEGIN IMMEDIATE")
-        row = c.execute("SELECT n FROM ai_usage WHERE owner=? AND day=?", (owner, day)).fetchone()
-        used = int(row["n"]) if row else 0
-        if used >= cap:
-            return False, used
-        c.execute(
-            "INSERT INTO ai_usage(owner, day, n) VALUES(?,?,1) ON CONFLICT(owner, day) DO UPDATE SET n=n+1",
-            (owner, day),
-        )
-        c.execute("DELETE FROM ai_usage WHERE day<?", (time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 86400)),))
-    return True, used + 1
-
-
-def ai_used_today(owner: str) -> int:
-    with db._conn() as c:
-        _ensure(c)
-        row = c.execute("SELECT n FROM ai_usage WHERE owner=? AND day=?", (owner, _today())).fetchone()
-    return int(row["n"]) if row else 0
+# (P2) The legacy ai_take / ai_used_today helpers and the separate ai_usage table were removed:
+# every AI question is now counted by route_take("ai_daily", ...) in route_usage and read with
+# route_used_today("ai_daily", owner).
 
 
 # ---------------------------------------------------------------------------------------------

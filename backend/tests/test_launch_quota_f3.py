@@ -217,3 +217,19 @@ def test_ip_layer_is_independent_of_owner_header_and_counts_per_ip(client):
         assert plans.route_used_today(kind, "ip|10.0.0.2") == 1
     finally:
         monkeypatch.undo()
+
+
+
+# ── P2: AI daily usage lives in route_usage only (legacy helpers removed) ───────────────────────
+
+
+def test_ai_daily_counter_lives_in_route_usage_only(client):
+    ident, headers = _install()
+    r1 = client.post("/api/ai/ask", json={"question": "ما هو مؤشر RSI؟", "symbol": "EURUSD"}, headers=headers)
+    assert r1.status_code == 200, r1.text
+    assert plans.route_used_today("ai_daily", f"k{ident}") == 1
+    r2 = client.post("/api/ai/ask", json={"question": "ما هو مؤشر RSI؟", "symbol": "EURUSD"}, headers=headers)
+    assert r2.status_code == 200, r2.text
+    assert plans.route_used_today("ai_daily", f"k{ident}") == 2
+    # legacy helpers/table are gone — nothing can read a stale 0 anymore
+    assert not hasattr(plans, "ai_take") and not hasattr(plans, "ai_used_today")
