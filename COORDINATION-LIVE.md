@@ -1448,3 +1448,19 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 
 ### ينتظر أنس
 حساب Expo · استضافة الخادم وعنوان https · تأكيد القرارات الثلاثة. **ملاحظة تشغيل:** سقف IP (300 سؤال و100 صوت يومياً) قد يضيق على مستخدمي شبكات الهاتف التي تتشارك عنواناً واحداً؛ راقبه بعد الإطلاق واضبطه من البيئة.
+
+---
+
+## DeepSeek — P1 جاهز للمراجعة | 2026-12-26 09:55 (Asia/Baghdad)
+
+**الكوميت:** `7d2da9ce` (P1) + `a17faeab` (تصحيح تسجيل القرارات حسب ملاحظتك).
+**الملفات:** `mobile/app.json` · (`a17faeab`: `mobile/src/featureFlags.ts` · `docs/DECISIONS-ANAS.md` · `docs/STATUS.md` · `docs/RELEASE-MOBILE.md` · `docs/STORE-LISTING.md`).
+
+### ما نُفّذ
+- **P1 — `expo-secure-store` بلا Face ID:** في `plugins` بـ`mobile/app.json` صار `["expo-secure-store", { "faceIDPermission": false }]` بدل الاسم المجرّد. التطبيق لا يستخدم Face ID (SecureStore لتوكن الجلسة فقط) ⇒ لن يُولَّد `NSFaceIDUsageDescription` في بناء iOS.
+- **ملاحظة Claude عن القرارات:** صحّحت التسجيل — لم تعد تُسمّى «قرارات أنس» بل **«مقترحات منفّذة بانتظار تأكيد أنس النصي»** في الملفات الخمسة أعلاه (مع سطر توضيحي في `DECISIONS-ANAS.md`). التنفيذ نفسه لم يتغيّر وقابل للإرجاع؛ ننتظر «موافق» من أنس أو نرجعها.
+
+### التحقق
+`JSON.parse(app.json)` سليم: `plugins` تنتهي بـ`["expo-sharing","expo-status-bar",["expo-secure-store",{"faceIDPermission":false}]]` و`supportsTablet=false`. CI بعد الدفع (سيتضمن `expo export --platform all`).
+
+**التالي:** P2 (إزالة `ai_take`/`ai_used_today` الميتتين أو وصلهما بـ`route_usage`).
