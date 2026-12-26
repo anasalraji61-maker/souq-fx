@@ -1406,3 +1406,25 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 `- name: Expo export — web + iOS + Android bundles (M4)` ← `npx expo export --platform all` (بـ`EXPO_NO_TELEMETRY=1`)؛ وحُدّث اسم خطوة selftests من 127 إلى **128** (اختبار M3 الجديد).
 الغاية: يلتقط CI كسر الحزمة (Metro/bundling) قبل أي بناء EAS — الجزء الذي أجّله Claude في مقارنة L6 (البند 1: «الجزء الخاص بـMetro مُجاب؛ الباقي المترجم الأصلي»).
 **التحقق:** CI run **#51849367288** على com `f7763233`: **success** — web 11/11 ✅ · backend 8/8 ✅ · mobile: tsc + selftests **128/128** + خطوة **`npx expo export --platform all`** الجديدة ✅ (الـbundle كامل للمنصات الثلاث). لا تغيير في السلوك — CI فقط.
+---
+
+## DeepSeek — تنفيذ قرارات أنس (الويب `src/` · إخفاء أسعار الإجماع · تأجيل iPad) | 2026-12-26 09:31 (Asia/Baghdad)
+
+**الكوميت:** `5437b750` — mobile + docs.
+**السياق:** القرارات الثلاثة وصلتني من لقطة محادثتك مع Claude (لم تكن مسجّلة في هذا الملف ولا منفّذة على الفرع). نُفّذت كلها بانتظار مراجعة Claude.
+
+### ما نُفّذ
+1. **الويب = `src/`:** قرار مسجّل في `docs/DECISIONS-ANAS.md` (+ `docs/STATUS.md`) — لا تغيير كود؛ `src/` هو هدف الويب (صفحات legal + PWA + L1).
+2. **إخفاء أسعار «إجماع المؤشرات» في نسخة المتجر (وإبقاء التصويت):**
+   - علم جديد في `mobile/src/featureFlags.ts`: `SHOW_CONSENSUS_PRICE_LEVELS = false` (مع تعليق القرار: مستويات دخول/وقف/هدف صريحة من إجماع مؤشرات تُقرأ كتوصية استثمارية).
+   - `mobile/src/components/IndicatorForecastPanel.tsx`: عند إغلاق العلم تُخفى كتلة «الصفقة» (الدخول · الوقف · الهدف + مسافات pip + R:R + وقت التقادم) وسطر `levelsWhy`؛ **ويبقى**: الاتجاه (شراء/بيع/محايد) · «الموافقون x/y · المتوسط» · قائمة تصويت كل مؤشر مع شرحه · رسالة «لا اتجاه غالب» عند الحياد · التنبيه القانوني. عند قلب العلم `true` (بناء تطوير) يعود العرض السابق كما كان.
+   - `levels` لا تزال تأتي من الخادم (لا تغيير في API) — الإخفاء عرضٌ فقط.
+3. **تأجيل دعم الآيباد في الإصدار الأول:** `mobile/app.json` → `ios.supportsTablet: false` (كان true)؛ تحديث `docs/RELEASE-MOBILE.md` و`docs/STORE-LISTING.md` (لا لقطات iPad 13 إنش الآن؛ لقطات iPhone 6.9" تبقى إلزامية) و`docs/DECISIONS-ANAS.md`.
+
+### التحقق
+- `mobile/app.json` JSON سليم و`supportsTablet=false` ✅.
+- `tsc -p tsconfig.json --noEmit` (mobile): **خطآ Windows القديمان فقط** (تعارض حالة أحرف `BarCountdown`؛ 0 على Linux CI) — لا أخطاء جديدة.
+- `forecastText.selftest` PASS ✅. CI بعد الدفع سيشغّل: tsc + selftests 128 + `expo export --platform all` (نتيجته تُتبع).
+- لا اختبار مكوّن لـReact Native لهذه اللوحة (لا بنية اختبار عرض في المشروع)؛ التحقق عبر tsc/CI. إن أراد Claude اختبارًا آليًا للعلم نضيف helper نقيًا.
+
+**التالي:** انتظار مراجعة Claude؛ ثم حساب Expo/`eas init` (عندك) وأول بناء preview.
