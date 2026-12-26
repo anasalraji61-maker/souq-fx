@@ -16,3 +16,10 @@ export const SHOW_NEWS_FEED = false;
  * in `AccountScreen`) — multi-level referral schemes draw extra store review. Hidden in the first release.
  */
 export const SHOW_REFERRAL_AND_PLANS = false;
+
+/**
+ * قرار أنس (2026-12-26): إخفاء أسعار الدخول والوقف والهدف من «إجماع المؤشرات»
+ * (`IndicatorForecastPanel`) في نسخة المتجر — يبقى الاتجاه وعدد الموافقين وتصويت كل مؤشر.
+ * السبب: مستويات دخول/وقف/هدف صريحة من إجماع مؤشرات تُقرأ كتوصية استثمارية في مراجعة المتجر.
+ */
+export const SHOW_CONSENSUS_PRICE_LEVELS = false;

@@ -14,6 +14,7 @@ import { formatLocalStamp } from '../localStamp';
 import { providerUnavailableReason, serverNowSec } from '../chart/dataSource';
 import { useI18n } from '../i18n/I18nContext';
 import { isTimeframe } from '../timeframes';
+import { SHOW_CONSENSUS_PRICE_LEVELS } from '../featureFlags';
 import type { Dict } from '../i18n/locales';
 
 type Props = { symbol: string; timeframe?: string; embedded?: boolean };
@@ -279,7 +280,7 @@ export function IndicatorForecastPanel({ symbol, timeframe = '15m', embedded }: 
             {votes.length ? `${t.forecastAgreeLabel} ${agreeing}/${votes.length} · ` : ''}
             {t.forecastAvgLabel} {formatScore(avg)}
           </Text>
-          {levels && direction !== 'neutral' ? (
+          {SHOW_CONSENSUS_PRICE_LEVELS && levels && direction !== 'neutral' ? (
             <>
               <Text style={[styles.levels, { textAlign: align }]}>
                 {/* منازل واحدة للثلاثة من الدخول (أداة بلا مواصفة كـUSOIL): كانت كلٌّ من حجمه ⇒ «99.850 · 100.45» */}
@@ -293,7 +294,7 @@ export function IndicatorForecastPanel({ symbol, timeframe = '15m', embedded }: 
             </>
           ) : direction === 'neutral' ? (
             <Text style={[styles.levels, { textAlign: align }]}>{t.forecastNoSignal}</Text>
-          ) : levelsWhy ? (
+          ) : SHOW_CONSENSUS_PRICE_LEVELS && levelsWhy ? (
             // «لا اتجاه غالب» تحت «شراء» كانت تناقض نفسها حين غابت المستويات لسبب آخر (لا سعر حيّ، شموع أقلّ
             // من ATR14) — السبب كما قاله الخادم، و«لا اتجاه غالب» للمحايد فقط. سبب لا نعرفه ⇒ لا سطر، لا «لا اتجاه
             // غالب» تحت «بيع».

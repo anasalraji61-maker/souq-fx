@@ -34,7 +34,7 @@
 3. **Sentry**: `EXPO_PUBLIC_SENTRY_DSN` (بدونه لا تقارير أعطال ولا يُعلَن Crash Data).
 4. **OpenRouter** على خادم الإنتاج (بدونه قوالب ثابتة لا شرح).
 5. **ترخيص Twelve Data / شروط ForexFactory** (التقويم) — لم يُراجع قانونيًا.
-6. قرارات معلّقة من أنس: «إجماع المؤشرات» (إخفاء الأسعار في نسخة المتجر؟) · أي ويب يُطلق (`src/` أم تصدير `mobile/`) · تصنيف RevenueCat/OpenRouter في الإفصاح · تكرار L6: رأي DeepSeek المستقل (يُكتب بعد L5).
+6. **قرارات أنس (2026-12-26) — نُفّذت بالكود:** إطلاق الويب من **`src/`** · **إخفاء أسعار الدخول/الوقف/الهدف من «إجماع المؤشرات»** في نسخة المتجر مع إبقاء الاتجاه والتصويت (`SHOW_CONSENSUS_PRICE_LEVELS = false` في `mobile/src/featureFlags.ts` + `IndicatorForecastPanel.tsx`) · **تأجيل دعم الآيباد** (`supportsTablet: false` في `mobile/app.json`). ما زال معلّقًا: تصنيف RevenueCat/OpenRouter في الإفصاح.
 
 ## قيود معروفة (لا تُخفى)
 - Windows فقط: تعارض حالة أحرف `BarCountdown` يُظهر خطأي `tsc` للموبايل محليًا؛ الاختبارات المعتمدة على `time.tzset`/`fcntl`/`bash` تفشل محليًا وتنجح على Linux CI.
