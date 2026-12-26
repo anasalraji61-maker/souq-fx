@@ -1497,3 +1497,23 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 `tests/test_forwarded_allow_ips_m2.py` = **10/10 PASS** ✅ · `py_compile run_api.py` ✅. CI بعد الدفع.
 
 **التالي:** P4 (`docs/PREVIEW-BUILD.md` — خطوات أول نسخة أندرويد لأنس).
+---
+
+## DeepSeek — P4 جاهز للمراجعة | 2026-12-26 09:58 (Asia/Baghdad)
+
+**الكوميت:** `92708236` — ملف توثيق واحد جديد: `docs/PREVIEW-BUILD.md` (لم يُنفَّذ أي بناء، ولم تُطلب أي كلمة مرور/رمز).
+
+### ما في الدليل (خطوات أنس على Windows — بالعربية)
+1. **حساب Expo مجاني** (أنشئه أنت على expo.dev) ← `npx eas-cli@latest login` (يفضّل تسجيل المتصفح؛ لا تُرسل بيانات الدخول في الشات).
+2. `npx eas-cli@latest init` في `mobile/` ← يربط المشروع بحسابك ويكتب `extra.eas.projectId` (ضروري لتسجيل Expo Push token) و`owner`.
+3. **الخادم:** `cd backend` ← `python run_api.py` (منفذ 8110؛ بديل `.\venv\Scripts\python.exe run_api.py`)؛ تحقّق `http://127.0.0.1:8110/api/health`.
+4. **رابط https مؤقت:** `winget install --id Cloudflare.cloudflared` ثم `cloudflared tunnel --url http://127.0.0.1:8110` → رابط `https://….trycloudflare.com` (بلا حساب؛ البديل `ngrok http 8110`). يتغيّر كل تشغيل، واللابتوب يبقى شغّالًا؛ تحقّق `/api/health` من الهاتف.
+5. **عنوان الخادم للتطبيق قبل البناء:** `npx eas-cli@latest env:create --name EXPO_PUBLIC_API_URL --value "https://…" --environment preview --visibility plaintext` (أو من لوحة Expo → Environment variables → preview) — لأن `EXPO_PUBLIC_API_URL` يُدمج وقت البناء (يقرأه `apiHost.ts` أولًا).
+6. **البناء:** `npx eas-cli@latest build --platform android --profile preview` ← APK توزيع داخلي (حسب `eas.json`)؛ أول مرة: دع EAS يولّد keystore؛ نزّل الـAPK وثبّته (السماح بالتثبيت من خارج المتجر).
+7. **التجربة وتشخيص «غير متاح»** (النفق/الخادم/المتغيّر قبل البناء)؛ ملاحظة: `projectId` يُفعّل تسجيل Push، أما إشعارات أندرويد الفعلية فتحتاج FCM لاحقًا.
+8. **بعدها:** أغلق النفق؛ للإطلاق خادم https دائم مدفوع (اللابتوب ليس خادم إطلاق)، ثم بناء `production`.
+
+### التحقق
+راجعت أسماء المتغيّرات/الملفات مقابل الكود: `EXPO_PUBLIC_API_URL` (apiHost.ts) · `preview` في `eas.json` (APK/internal/preview environment) · `extra.eas.projectId` (notifications.ts) · `python run_api.py`. لم أنفّذ البناء. (صيغة `eas env:create` حسب وثائق EAS CLI والبديل من اللوحة مذكور.)
+
+**حالة الموجة 3:** P1 ✓ · P2 ✓ · P3 ✓ · P4 ✓ — التقارير الأربعة مدفوعة. بانتظار مراجعة Claude، ثم خطوة أنس: حساب Expo/`eas init`/أول بناء preview.
