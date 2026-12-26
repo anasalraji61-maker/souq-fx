@@ -8,26 +8,32 @@ FORWARDED_ALLOW_IPS_ENV = "MATRIX_FORWARDED_ALLOW_IPS"
 DEFAULT_FORWARDED_ALLOW_IPS = "127.0.0.1"
 
 
+WILDCARD_PROXY_ENTRIES = {"*", "0.0.0.0/0", "::/0"}
+
+
 def forwarded_allow_ips_from_env() -> str:
     """Trusted proxy list for uvicorn's X-Forwarded-For handling.
 
     Rate limits, registration limits and the daily IP quotas all key on the real client IP
     (``request.client.host``). Behind a reverse proxy that is the proxy's IP unless uvicorn trusts
     its ``X-Forwarded-For`` header:
-      * default ``127.0.0.1`` — a Caddy/nginx on the same machine (the VPS setup);
-      * on a PaaS (Railway / Render / Fly…) set this to the platform proxy's address/range (or put
+      * default ``127.0.0.1`` - a Caddy/nginx on the same machine (the VPS setup);
+      * on a PaaS (Railway / Render / Fly...) set this to the platform proxy's address/range (or put
         Caddy on the same host), otherwise every visitor shares one IP;
-      * ``*`` is refused: trusting every proxy lets any client spoof ``X-Forwarded-For`` and bypass
-        every per-IP limit. We print a clear warning and fall back to ``127.0.0.1`` instead.
+      * wildcard trust is refused - ``*``, ``0.0.0.0/0`` and ``::/0`` all trust every proxy, which
+        lets any client spoof ``X-Forwarded-For`` and bypass every per-IP limit. We print a clear
+        warning and fall back to ``127.0.0.1`` instead.
     """
     raw = (os.getenv(FORWARDED_ALLOW_IPS_ENV) or "").strip() or DEFAULT_FORWARDED_ALLOW_IPS
     entries = [p.strip() for p in raw.split(",") if p.strip()]
     if not entries:
         return DEFAULT_FORWARDED_ALLOW_IPS
-    if any(p == "*" for p in entries):
+    wildcards = [p for p in entries if p in WILDCARD_PROXY_ENTRIES]
+    if wildcards:
         print(
-            f"[run_api] WARNING: {FORWARDED_ALLOW_IPS_ENV}=* is refused — trusting every proxy lets any "
-            "client spoof X-Forwarded-For and bypass the per-IP rate/quota limits. "
+            f"[run_api] WARNING: {FORWARDED_ALLOW_IPS_ENV}={','.join(wildcards)} is refused - trusting "
+            "every proxy (wildcard: *, 0.0.0.0/0 or ::/0) lets any client spoof X-Forwarded-For and "
+            "bypass the per-IP rate/quota limits. "
             f"Falling back to {DEFAULT_FORWARDED_ALLOW_IPS} (set explicit proxy IPs/CIDRs instead).",
             file=sys.stderr,
             flush=True,

@@ -47,3 +47,26 @@ def test_star_only_matches_exactly(monkeypatch):
     # A CIDR like 10.0.0.0/8 is not a wildcard and is passed through unchanged.
     monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", "10.0.0.0/8")
     assert run_api.forwarded_allow_ips_from_env() == "10.0.0.0/8"
+
+
+
+# P3: wildcard-equivalent CIDR entries are refused exactly like '*'
+
+def test_ipv4_default_route_wildcard_is_refused(monkeypatch, capsys):
+    monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", "0.0.0.0/0")
+    assert run_api.forwarded_allow_ips_from_env() == "127.0.0.1"
+    err = capsys.readouterr().err
+    assert "WARNING" in err and "0.0.0.0/0" in err and "refused" in err
+
+
+def test_ipv6_default_route_wildcard_is_refused(monkeypatch, capsys):
+    monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", "::/0")
+    assert run_api.forwarded_allow_ips_from_env() == "127.0.0.1"
+    err = capsys.readouterr().err
+    assert "WARNING" in err and "::/0" in err and "refused" in err
+
+
+def test_wildcard_cidr_inside_a_list_refuses_the_whole_list(monkeypatch, capsys):
+    monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", "10.0.0.1, 0.0.0.0/0")
+    assert run_api.forwarded_allow_ips_from_env() == "127.0.0.1"
+    assert "WARNING" in capsys.readouterr().err
