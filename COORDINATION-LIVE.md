@@ -1464,3 +1464,20 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 `JSON.parse(app.json)` سليم: `plugins` تنتهي بـ`["expo-sharing","expo-status-bar",["expo-secure-store",{"faceIDPermission":false}]]` و`supportsTablet=false`. CI بعد الدفع (سيتضمن `expo export --platform all`).
 
 **التالي:** P2 (إزالة `ai_take`/`ai_used_today` الميتتين أو وصلهما بـ`route_usage`).
+---
+
+## DeepSeek — P2 جاهز للمراجعة | 2026-12-26 09:56 (Asia/Baghdad)
+
+**الكوميت:** `f517c410` — backend فقط.
+**الملفات:** `backend/plans.py` · `backend/tests/conftest.py` · `backend/tests/test_launch_quota_f3.py`.
+
+### ما نُفّذ
+- **حذف `ai_take` و`ai_used_today`** من `backend/plans.py` (لم يعد يستدعيهما أي كود تشغيل؛ والثانية كانت تعيد 0 دائمًا لأنها تقرأ جدول `ai_usage` المهجور بعد F3).
+- **حذف جدول `ai_usage`** من `migrate` (قواعد البيانات القديمة تحتفظ به غير المستخدم بلا ضرر) — كل عدّادات AI صارت في `route_usage` عبر `route_take("ai_daily", ...)`، والقراءة بـ`route_used_today("ai_daily", owner)`. أُبقي `_today()` وباقي دوال `route_*` كما هي، مع تعليق يوضّح مكان العدّ.
+- **`tests/conftest.py`:** إزالة `DELETE FROM ai_usage` من reset الحصص (لم يعد الجدول موجودًا؛ تركها كان يُسقط حذف `route_usage` بسبب الـtry/except).
+- **اختبار جديد** في `test_launch_quota_f3.py`: نداءان لـ`/api/ai/ask` ⇒ `route_used_today("ai_daily", k…)` = 1 ثم 2، و`plans` بلا `ai_take`/`ai_used_today`. (9 اختبارات في الملف الآن.)
+
+### التحقق
+`test_launch_quota_f3.py + test_plans.py + test_sale_requires_enforcement_m1.py + test_launch_limits_wave1.py` = **24 PASS** ✅ (محليًا). لا مراجع متبقية لـ`ai_take`/`ai_used_today`/`ai_usage` في كود backend عدا سطر التعليق التوضيحي. CI بعد الدفع.
+
+**التالي:** P3 (رفض `0.0.0.0/0` و`::/0` مع `*` في `forwarded_allow_ips`).
