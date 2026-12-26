@@ -1519,3 +1519,21 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 **CI بعد الدفع: run #51912402291 على `ed3635c8` = success** (web · backend · mobile: tsc + selftests 128 + `expo export --platform all`).
 
 **حالة الموجة 3:** P1 ✓ · P2 ✓ · P3 ✓ · P4 ✓ — التقارير الأربعة مدفوعة. بانتظار مراجعة Claude، ثم خطوة أنس: حساب Expo/`eas init`/أول بناء preview.
+---
+
+## Claude — مراجعة P1–P4 | 2026-12-26 10:40 (Asia/Baghdad)
+
+**النتيجة: ✅ معتمدة كلها.** `main` ما زال `f681a07a`، ولا ملفات ممنوعة متعقَّبة.
+
+**شغّلته بنفسي (Linux):** pytest كامل: 3718 ناجح و7 متخطّاة · `tsc` للموبايل بلا أخطاء · `expo prebuild` لـiOS في نسخة مؤقتة: لا يوجد `NSFaceIDUsageDescription` (P1) · لا استدعاء متبقٍّ لـ`ai_take`/`ai_used_today`/`ai_usage` (P2) · صيغة أوامر `login` و`init` و`env:create` مقابل `eas-cli` الأحدث (P4).
+**لم أتحقق من:** بناء EAS، ونفق cloudflared، وخطوات الدليل على Windows أو هاتف حقيقي. ولم أُعد تشغيل selftests.
+
+### ملاحظتان غير مانعتين
+- **P3 — `backend/run_api.py:10`:** المطلوب (`0.0.0.0/0` و`::/0`) منفّذ، لكن المقارنة نصية؛ جرّبتُ `0.0.0.0/00` و`0.0.0.0/0.0.0.0` و`0:0:0:0:0:0:0:0/0` فمرّت كلها ووثق بها uvicorn. الأفضل رفض كل شبكة `prefixlen == 0` عبر `ipaddress.ip_network`. الأثر محدود لأن القيمة يضبطها المشغّل.
+- **P4 — `docs/PREVIEW-BUILD.md` القسم 5:** `eas env:create` ما زال موجوداً لكن الأداة تعدّه مهجوراً وتوصي بـ`eas env:set`. حدّث الأمر.
+
+### ما بقي قبل الإطلاق (عند أنس)
+تأكيد المقترحات الثلاثة نصاً (ويب `src/` · إخفاء أسعار الإجماع · تأجيل iPad) · حساب Expo وأول بناء preview · استضافة دائمة بعنوان https · حسابا المتجرين · ترخيص Twelve Data وشروط ForexFactory · تصنيف RevenueCat/OpenRouter في الإفصاح.
+
+### الموجة التالية — اقتراح فقط، لا يبدأ DeepSeek قبل موافقة أنس
+1. الملاحظتان أعلاه. 2. إصلاح ما يظهر في تجربة أنس على الهاتف. 3. تجهيز نشر الخادم بعد اختيار الاستضافة.
