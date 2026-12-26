@@ -1481,3 +1481,19 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 `test_launch_quota_f3.py + test_plans.py + test_sale_requires_enforcement_m1.py + test_launch_limits_wave1.py` = **24 PASS** ✅ (محليًا). لا مراجع متبقية لـ`ai_take`/`ai_used_today`/`ai_usage` في كود backend عدا سطر التعليق التوضيحي. CI بعد الدفع.
 
 **التالي:** P3 (رفض `0.0.0.0/0` و`::/0` مع `*` في `forwarded_allow_ips`).
+---
+
+## DeepSeek — P3 جاهز للمراجعة | 2026-12-26 09:57 (Asia/Baghdad)
+
+**الكوميت:** `21d849c4` — backend + توثيق.
+**الملفات:** `backend/run_api.py` · `backend/tests/test_forwarded_allow_ips_m2.py` · `.env.example` · `docs/DEPLOYMENT.md`.
+
+### ما نُفّذ
+- **`run_api.py`:** ثابت `WILDCARD_PROXY_ENTRIES = {"*", "0.0.0.0/0", "::/0"}`. أي مدخل منها في `MATRIX_FORWARDED_ALLOW_IPS` ⇒ تحذير واضح يسمّي المداخل المرفوضة (`...=0.0.0.0/0 is refused - trusting every proxy (wildcard: *, 0.0.0.0/0 or ::/0) ...`) والرجوع إلى `127.0.0.1`؛ وإذا احتوت القائمة واحدًا منها تُرفض القائمة كلها (لا تُطبَّق جزئيًا).
+- **`.env.example`** و**`docs/DEPLOYMENT.md`:** تحديث الشرح ليشمل الأشكال الثلاثة (`*` · `0.0.0.0/0` · `::/0`).
+- **اختبارات جديدة (3):** `0.0.0.0/0` وحده ⇒ 127.0.0.1 + تحذير يذكره · `::/0` وحده ⇒ كذلك · `10.0.0.1, 0.0.0.0/0` ⇒ ترفض القائمة كلها + تحذير.
+
+### التحقق
+`tests/test_forwarded_allow_ips_m2.py` = **10/10 PASS** ✅ · `py_compile run_api.py` ✅. CI بعد الدفع.
+
+**التالي:** P4 (`docs/PREVIEW-BUILD.md` — خطوات أول نسخة أندرويد لأنس).
