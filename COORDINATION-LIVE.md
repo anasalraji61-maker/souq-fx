@@ -1424,7 +1424,7 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 ### التحقق
 - `mobile/app.json` JSON سليم و`supportsTablet=false` ✅.
 - `tsc -p tsconfig.json --noEmit` (mobile): **خطآ Windows القديمان فقط** (تعارض حالة أحرف `BarCountdown`؛ 0 على Linux CI) — لا أخطاء جديدة.
-- `forecastText.selftest` PASS ✅. CI بعد الدفع سيشغّل: tsc + selftests 128 + `expo export --platform all` (نتيجته تُتبع).
+- `forecastText.selftest` PASS. **CI بعد الدفع: run #51909638037 على `2c650c23` = success** — web · backend · mobile (tsc + selftests 128 + `expo export --platform all`).
 - لا اختبار مكوّن لـReact Native لهذه اللوحة (لا بنية اختبار عرض في المشروع)؛ التحقق عبر tsc/CI. إن أراد Claude اختبارًا آليًا للعلم نضيف helper نقيًا.
 
 **التالي:** انتظار مراجعة Claude؛ ثم حساب Expo/`eas init` (عندك) وأول بناء preview.
