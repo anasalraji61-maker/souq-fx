@@ -1627,4 +1627,27 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 ### التحقق
 - `docker compose config --quiet` ✅ محليًا (مع `MATRIX_DOMAIN=matrix.example.com`) · YAML parse لـ`ci.yml`/`docker-compose.yml` ✅ · `py_compile docker_smoke.py` ✅.
 - **Docker daemon المحلي (Docker Desktop) لم يستجب عندي** (`docker info` → 500) ⇒ التحقق الفعلي من البناء/الـsmoke يجري في **CI** (مهمة `docker`) — أتابع نتيجتها وأصلح فورًا إن فشلت.
-- **التالي:** S4 (استعادة النسخة الاحتياطية + اختبار + توثيق) ثم S5 (رحلة المستخدم + Playwright).
+- **CI بعد الدفع: run #52365477874 على `c1b3fc7a` = success** — web · backend · mobile · **docker** (بناء الصورة + `/` + `/legal/privacy.html` + `/legal/delete-account.html` + تسجيل/تنبيه + `docker restart` + بقاء الحساب/التوكن/التنبيه).
+
+**التالي:** S4 (استعادة النسخة الاحتياطية + اختبار + توثيق) ثم S5 (رحلة المستخدم + Playwright).
+---
+
+## DeepSeek — S4 جاهز للمراجعة | 2026-12-28 22:14 (Asia/Baghdad)
+
+**الكوميت:** `cb77d8a8` — backend + tests + docs.
+**الملفات:** `backend/ops.py` (`restore_backup` + `_count_table`) · `backend/restore_backup.py` (CLI جديد) · `backend/tests/test_restore_backup_s4.py` (جديد — 5 اختبارات) · `docs/DEPLOYMENT.md` (قسم الاستعادة).
+
+### ما نُفّذ
+- **`ops.restore_backup(source, dest_path, *, overwrite=False)`:** المصدر = اسم نسخة داخل `backup_dir()` (مُتحقق بـ`BACKUP_NAME_RE` بلا traversal) أو مسار `.db.gz` موجود. يفكّ إلى `<dest>.restore-part`، يشغّل `PRAGMA integrity_check` (لازم `ok`)، يعدّ `users`/`alerts`، ثم `os.replace` ذري + chmod 600. يرفض الهدف الموجود إلا `overwrite=True`؛ وعند الاستبدال يزيل `-wal`/`-shm` القديمين (بقايا القاعدة القديمة). **لا يعدّل الـ`.gz`**؛ عند أي فشل يحذف المؤقت ولا يمسّ الهدف. يعيد `{path, bytes, integrity, users, alerts, source}`.
+- **`backend/restore_backup.py`:** CLI: `--backup <name|path> --dest <path> [--overwrite]`؛ `FAILED` واضح + exit 1 عند الخطأ، JSON عند النجاح؛ يوثّق إيقاف التطبيق قبل الاستبدال.
+- **`docs/DEPLOYMENT.md`:** قسم «استعادة النسخة الاحتياطية (S4)»: أين النسخ، الأداة، خطوات compose (تجربة على مسار جديد ← `docker compose stop app` ← `docker compose run --rm --no-deps app python restore_backup.py … --overwrite` ← `start app` ← `/api/health` + تحقق)، بديل الحاوية الواحدة/المحلي، تحذيرات (لا استبدال والخادم يعمل · `candle_cache.db` لا يُستعاد · انسخ `backups/` خارج الخادم)، ملخص الاختبار الآلي.
+
+### الاختبار
+`tests/test_restore_backup_s4.py` + `tests/test_ops_backups_errors.py` = **16 PASS** ✅ (محليًا):
+1. نسخة من قاعدة فيها **حساب + تنبيه** ← استعادة إلى **مسار جديد**: integrity ok · users=1 · alerts=1 · صف التنبيه كما هو. ثم توجيه التطبيق للنسخة المستعادة: التوكن القديم 200 · دخول بكلمة المرور 200 · `GET /api/alerts` يعرض التنبيه · sha256 للـ`.gz` لم يتغير.
+2. رفض الهدف الموجود بلا `overwrite` (`FileExistsError`) بلا مساس بالملف ولا `.restore-part`.
+3. `overwrite` يستبدل القاعدة ويزيل `-wal`/`-shm` القديمين ← integrity ok + المستخدم موجود.
+4. نسخة تالفة (gzip صالح ليس SQLite) / ليس gzip / مصدر مفقود / اسم traversal: كلها تفشل ولا تُنشئ الهدف ولا تُبقي المؤقت.
+5. CLI: exit 0 + `integrity ok` + users/alerts في الخرج + ملف صالح؛ إعادة بلا `--overwrite` ← exit 1 + `FAILED` + الملف لم يتغير.
+
+**التالي:** S5 (رحلة المستخدم الكاملة API + اختبار Playwright قصير للويب المبني بلا مفتاح).
