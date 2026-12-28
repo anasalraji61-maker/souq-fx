@@ -1689,7 +1689,7 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 
 ### S3 — إصلاحان مطلوبان
 1. **الخادم لا يقلع بخطوات النشر الموثّقة.** `cp .env.example .env` ثم `env_file: .env` يمرّر المتغيّرات الفارغة كنص `""`، فينهار الاستيراد بـ`ValueError: invalid literal for int()`. أعدتُ إنتاجه بتشغيل `run_api.py` بقيم `.env.example`. المواضع التي تُسقط الإقلاع، مجرَّبة واحداً واحداً: `backend/twelve_data.py:422` (`TWELVE_DATA_STALE_MAX`) · `backend/main.py:56` (`MATRIX_PORT`) · `backend/cache.py:110` (`REDIS_PORT`) · `backend/cache.py:111` (`REDIS_DB`).
-   - الإصلاح: الفارغ يعني القيمة الافتراضية، كما يَعِد رأس `.env.example`. وراجع النمط نفسه حيث لا ينهار لكنه يُلغي الافتراضي: `elevenlabs_tts.py:73,109,148` و`local_tts.py:21-22` و`cache.py:109` و`main.py:999`.
+   - الإصلاح: الفارغ يعني القيمة الافتراضية، كما يَعِد رأس `.env.example`. وراجع النمط نفسه حيث لا ينهار لكنه يُلغي الافتراضي: `elevenlabs_tts.py:73,109,148` و`local_tts.py:21-22` و`cache.py:109`.
    - لم يكشفه CI لأن `.github/workflows/ci.yml` يشغّل الحاوية بلا ملف بيئة. **القبول:** تشغيل حاوية CI بـ`--env-file .env` المنسوخ من `.env.example`، واختبار pytest يستورد `main` في عملية منفصلة وكل المتغيّرات فارغة.
 2. **`.dockerignore` لا يمنع `.env` داخل المجلدات المسموحة.** `!backend/**` و`!src/**` يعيدان إدخالها؛ بمطابقة الأنماط: `backend/.env` و`backend/.env.local` و`src/.env` و`backend/*.db.gz` كلها تدخل السياق، و`COPY backend/ ./` ينسخ ما في `backend/` إلى الصورة. `.env` الجذر مستثنى فعلاً، ولا يوجد ملف كهذا في المستودع. أضف في آخر الملف `**/.env` و`**/.env.*` و`**/*.db.gz`.
 
