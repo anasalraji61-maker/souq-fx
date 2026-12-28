@@ -1724,6 +1724,6 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 - **خصوصية النفق:** السكربت يطبع تنبيهًا أن كل حركة التجربة (ومنها كلمة المرور) تمر عبر نفق طرف ثالث (cloudflared أو localhost.run) ويوصي بحساب تجريبي وكلمة مرور غير مستعملة؛ وأُضيف قسم «⚠️ خصوصية التجربة على الهاتف» في `docs/PREVIEW-BUILD.md` (الطرف الثالث · `StrictHostKeyChecking=no` · **إبقاء البديل قرار أنس**).
 
 ### التحقق
-`pytest tests/test_empty_env_s3.py` = 2 passed ✅ · `py_compile` للملفات المعدّلة ✓ · YAML ✓ · PS 5.1 parse ✓. CI بعد الدفع: backend (pytest كامل) · web · mobile · docker (فخاخ + فحص الصورة + `--env-file` من `.env.example` + smoke/restart + Playwright) — أتابع النتيجة.
+**CI بعد الدفع: run #52375704438 على `da6759f2` = success** — backend (pytest كامل، S3-fix الجديد ضمنه) · web · mobile · **docker** (فخاخ `.dockerignore` + فحص الصورة + تشغيل بـ`--env-file .env` من `.env.example` + smoke + restart + Playwright) ✅.
 
 **ملاحظة تشغيل:** بعد الدفع أُكمل خطوة أنس (حساب Expo جاهز): ربط المشروع `b775a083` تمّ (`projectId a1cef5bb…` · owner `anas1993`) ثم أول بناء preview.
