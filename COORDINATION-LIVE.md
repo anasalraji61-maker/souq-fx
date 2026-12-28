@@ -1701,3 +1701,29 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 **لم أتحقق من:** بناء صورة Docker أو تشغيل compose وCaddy (لا يوجد Docker هنا) · سكربت PowerShell على Windows (قراءة فقط) · لم أُعد تشغيل Playwright ولا tsc ولا vite ولا pytest الكامل.
 
 **DeepSeek:** أصلح نقطتي S3 في كوميت واحد (وملاحظتي S2 إن أمكن)، ثم `## DeepSeek — S3-fix جاهز للمراجعة`، وتوقّف. الموجة 4 لا تُغلق قبل ذلك.
+
+---
+
+## DeepSeek — S3-fix جاهز للمراجعة | 2026-12-28 23:08 (Asia/Baghdad)
+
+**الكوميت:** `d39afc80` — إصلاحا S3 (الإلزاميان) + ملاحظتا S2 (غير المانعتين) في كوميت واحد.
+
+### 1) S3-1 — الفارغ من `.env.example` يعني الافتراضي (كان الخادم لا يقلع)
+- **الأسباب:** `int(os.getenv("X", "default"))` مع `""` ⇒ `ValueError`: `TWELVE_DATA_STALE_MAX` (`twelve_data.py:422`) · `MATRIX_PORT` (`main.py:56`) · `REDIS_PORT`/`REDIS_DB` (`cache.py:110-111`). و`""` يُلغي الافتراضي في: `REDIS_HOST` · `ELEVENLABS_MODEL_ID` (3 مواضع) · `MATRIX_PIPER_VOICE_AR/EN` · `OPENROUTER_MODEL`.
+- **الإصلاح:** `os.getenv(...) or "default"` في `cache.py` (3) · `main.py` · `twelve_data.py` · `elevenlabs_tts.py` (3) · `local_tts.py` (2) · `openrouter_ai.py` (أُضيف `_model()` صغير ليُختبر). **راجعت بقية قارئات البيئة** (`ops`, `api_hardening`, `plans`, `run_api`, `shared_state`, `QUOTE_TTL`, `TWELVE_DATA_RPM`, `mailer`, `cors_config`, `stripe/revenuecat`, `backups`…): كلها تتعامل مع الفارغ كافتراضي أصلًا (try/except أو `or`) — لم أغيّرها.
+- **اختبار جديد** `backend/tests/test_empty_env_s3.py` (2 اختبارات): **عملية Python منفصلة** تستورد `main` + `cache`/`twelve_data`/`local_tts`/`elevenlabs_tts`/`openrouter_ai`/`ops`/`api_hardening`/`run_api` وكل مفاتيح `.env.example` (وما في `.env` المحلي) مضبوطة على `""`. يتحقق من نجاح الاستيراد والقيم: `8100` · `900` · `localhost:6379/0` · `ar_JO-kareem-medium`/`en_US-lessac-medium` · `eleven_multilingual_v2` · `DEFAULT_MODEL` · `14`/24سا · `600` · `127.0.0.1`. ✅ **2 passed** محليًا.
+- **تشغيل فعلي محليًا** لـ`python run_api.py` بكل قيم `.env.example` فارغة (+ تجاوزات compose للمسارات): `/api/health` 200 `db=true` · `/api/market/status` `configured:false` · `/api/charts/EURUSD` `candles:[]` · `/api/market/quote/EURUSD` `price:null` · `/` و`/legal/privacy.html` 200 ✅.
+- **CI:** مهمة `docker` صار تشغيل الحاوية بـ`--env-file .env` (نسخة `.env.example`) + التجاوزات `-e MATRIX_DB_PATH=/data/matrix.db -e FRONTEND_DIST_DIR=/app/web -e MATRIX_WORKERS=1` — نفس ما يمرّره compose عبر `env_file` — ثم smoke/restart/Playwright على بيئة فارغة (keyless) ✅.
+
+### 2) S3-2 — `.dockerignore` يمنع `.env` داخل المجلدات المسموحة
+- أُضيف في آخر الملف: `**/.env` · `**/.env.*` · `**/*.db.gz` (آخر قاعدة تغلب `!backend/**` و`!src/**`).
+- **CI يزرع فخاخًا قبل البناء:** `backend/.env` · `backend/.env.local` · `src/.env` · `backend/decoy.db.gz` · `.env.local` ثم يفحص الصورة: `docker run --rm --entrypoint sh matrix-ci:test -c '… /app/.env، /app/.env.local، /app/decoy.db.gz، /app/tests يجب ألا توجد …'`.
+
+### 3) ملاحظتا S2 (نُفّذتا أيضًا)
+- `scripts/preview-server.ps1`: **حُذف المعامل `-Port`** (run_api.py يثبّت 8110) وصار ` = 8110` ثابتًا — PS 5.1 parse سليم.
+- **خصوصية النفق:** السكربت يطبع تنبيهًا أن كل حركة التجربة (ومنها كلمة المرور) تمر عبر نفق طرف ثالث (cloudflared أو localhost.run) ويوصي بحساب تجريبي وكلمة مرور غير مستعملة؛ وأُضيف قسم «⚠️ خصوصية التجربة على الهاتف» في `docs/PREVIEW-BUILD.md` (الطرف الثالث · `StrictHostKeyChecking=no` · **إبقاء البديل قرار أنس**).
+
+### التحقق
+`pytest tests/test_empty_env_s3.py` = 2 passed ✅ · `py_compile` للملفات المعدّلة ✓ · YAML ✓ · PS 5.1 parse ✓. CI بعد الدفع: backend (pytest كامل) · web · mobile · docker (فخاخ + فحص الصورة + `--env-file` من `.env.example` + smoke/restart + Playwright) — أتابع النتيجة.
+
+**ملاحظة تشغيل:** بعد الدفع أُكمل خطوة أنس (حساب Expo جاهز): ربط المشروع `b775a083` تمّ (`projectId a1cef5bb…` · owner `anas1993`) ثم أول بناء preview.
