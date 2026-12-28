@@ -1,0 +1,30 @@
+# S3 — allow-list: only what the single MATRIX image needs enters the Docker build context.
+# (Never .env, local databases, tests, venvs, backups, node_modules, mobile/desktop trees, zips…)
+*
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!vite.config.ts
+!src
+!src/**
+!public
+!public/**
+!backend
+!backend/**
+
+# Inside backend/: keep only runtime code + data; drop tests, caches, DBs, backups, audio cache.
+backend/tests
+backend/venv
+backend/.pytest_cache
+backend/__pycache__
+backend/**/__pycache__
+**/*.pyc
+backend/backups
+backend/audio_cache
+backend/*.db
+backend/*.db-shm
+backend/*.db-wal
+backend/*.sqlite
+backend/*.sqlite3
+backend/Dockerfile

@@ -1,0 +1,68 @@
+# MATRIX — نشر الإنتاج بأمر واحد (S3): صورة واحدة للويب + الخادم، وCaddy لـhttps التلقائي، وقرص دائم.
+#
+#   cp .env.example .env        # ثم املأ المفاتيح وأضف:  MATRIX_DOMAIN=matrix.example.com
+#   docker compose up -d --build
+#
+# - app: صورة مبنية من backend/Dockerfile (تبني src/ وتخدمها مع /legal/* من المنفذ 8110 داخليًا).
+# - caddy: المنافذ 80/443 فقط هي المكشوفة؛ https تلقائي للنطاق MATRIX_DOMAIN؛ يمرّر X-Forwarded-For.
+# - matrix-data: قرص دائم على /data (قاعدة SQLite + صوت الكاش) — الحسابات تبقى بعد كل إعادة تشغيل/نشر.
+#
+# MATRIX_FORWARDED_ALLOW_IPS: عنوان Caddy داخل شبكة compose ليس 127.0.0.1.
+#   نثبّت لعنوان Caddy الثابت 172.28.0.10 (الشبكة matrix-net) ونأتمن عليه وحده — لا "*" ولا نطاق واسع.
+#
+# إن غيّرت الشبكة/العنوان هنا فحدّث MATRIX_FORWARDED_ALLOW_IPS معه (وإلا صار كل الزوار IP واحدًا
+# = كلهم يتشاركون حدود الـIP والحصص اليومية، أو يُمكن انتحال X-Forwarded-For).
+
+name: matrix
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: matrix-app:local
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      MATRIX_DB_PATH: /data/matrix.db
+      FRONTEND_DIST_DIR: /app/web
+      MATRIX_FORWARDED_ALLOW_IPS: "172.28.0.10"
+      MATRIX_WORKERS: "1"
+    volumes:
+      - matrix-data:/data
+    expose:
+      - "8110"
+    networks:
+      - matrix-net
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      MATRIX_DOMAIN: ${MATRIX_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      matrix-net:
+        ipv4_address: 172.28.0.10
+
+volumes:
+  matrix-data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  matrix-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

@@ -79,3 +79,31 @@ jobs:
         run: npx expo export --platform all
         env:
           EXPO_NO_TELEMETRY: '1'
+
+  docker:
+    name: docker — build single image, static + persistence smoke (S3)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker-compose.yml syntax
+        run: |
+          cp .env.example .env
+          MATRIX_DOMAIN=matrix.example.com docker compose config --quiet
+      - name: Build single image (web src/ + /legal/* + backend)
+        run: docker build -f backend/Dockerfile -t matrix-ci:test .
+      - name: Start container with a persistent /data volume
+        run: docker run -d --name matrix-ci -p 127.0.0.1:8110:8110 -v matrix_ci_data:/data matrix-ci:test
+      - name: Smoke before restart — health, /, /legal/*, register + alert
+        run: python3 scripts/docker_smoke.py before http://127.0.0.1:8110 /tmp/matrix_smoke.json
+      - name: Restart the container (same volume)
+        run: docker restart matrix-ci
+      - name: Smoke after restart — old token, fresh login, alert persisted
+        run: python3 scripts/docker_smoke.py after http://127.0.0.1:8110 /tmp/matrix_smoke.json
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs matrix-ci 2>&1 | tail -100 || true
+      - name: Remove container + volume
+        if: always()
+        run: |
+          docker rm -f matrix-ci || true
+          docker volume rm matrix_ci_data || true

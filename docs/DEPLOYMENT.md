@@ -67,6 +67,26 @@
 بمجرد قرار أنس للمنصة وإنشاء الحساب، النشر الفعلي خطوات قليلة قياسية (ربط المستودع أو رفع الصورة)
 — ثم Claude يكمل خطوة تحديث `app.json`/`desktop/main.js` بالرابط الجديد فور توفره.
 
+## 🐳 حزمة نشر جاهزة بأمر واحد (S3 — 2026-12-28): Docker Compose + Caddy + https تلقائي
+
+`docker-compose.yml` + `Caddyfile` + `backend/Dockerfile` (متعدد المراحل) = خادم كامل بلا ارتباط بشركة استضافة معيّنة:
+
+- **صورة واحدة** (`backend/Dockerfile`، سياق البناء جذر المستودع): مرحلة `node:22` تبني ويب `src/` (`npm ci && npm run build` ⇒ `dist/` يشمل `legal/*`)، ثم `python:3.12-slim` تشغّل الخادم و`spa_static.py` يخدم `FRONTEND_DIST_DIR=/app/web` ⇒ `/` و`/legal/*` و`/api/*` من أصل واحد (بلا CORS).
+- **`.dockerignore`**: قائمة سماح — لا يدخل سياق البناء `.env` ولا `*.db` ولا `backend/tests` ولا `venv`/`backups`/`audio_cache` ولا `node_modules`/`mobile`/`desktop`/الأرشيفات.
+- **Caddy** (`caddy:2-alpine`): المنافذ 80/443 فقط هي المكشوفة، شهادة Let's Encrypt تلقائية لنطاق `MATRIX_DOMAIN`، يمرّر `X-Forwarded-For` إلى `app:8110`.
+- **القرص الدائم:** `matrix-data:/data` (قاعدة `matrix.db` + `candle_cache.db` + كاش الصوت) — الحسابات والتنبيهات تبقى بعد كل `restart`/إعادة نشر.
+- **`MATRIX_FORWARDED_ALLOW_IPS`:** عنوان Caddy داخل شبكة compose ليس 127.0.0.1؛ ثبّتنا لعنوان Caddy الثابت `172.28.0.10` (الشبكة `matrix-net` 172.28.0.0/24) ووضعناه في `environment:` لخدمة `app` (لا `*`). إن غيّرت الشبكة/العنوان هنا فغيّر المتغيّر معه.
+
+### خطوات النشر
+1. على الخادم (VPS بـ2GB يكفي): ثبّت Docker + compose، وجّه نطاقًا (A/AAAA) إلى عنوان الخادم، وافتح 80/443.
+2. `cp .env.example .env` ثم املأ المفاتيح (Twelve Data…) وأضف سطرًا: `MATRIX_DOMAIN=matrix.example.com` (أو صدّر المتغير في الصدفة).
+3. `docker compose up -d --build` — أول بناء يأخذ دقائق (npm + pip).
+4. تحقّق: `curl -fsS https://matrix.example.com/api/health` → `{"status":"ok",...}` · `https://matrix.example.com/` · `https://matrix.example.com/legal/privacy.html`.
+5. سجّل حسابًا من التطبيق/الموقع ثم `docker compose restart app` (أو `up -d --build` مجددًا) وتأكد أن الحساب والتنبيه باقيان (القرص `matrix-data`).
+6. حدّث `EXPO_PUBLIC_API_URL` (بيئتا EAS `preview`/`production`) بالرابط الدائم ثم أعد بناء التطبيق.
+- **بديل بلا compose (PaaS يقبل Dockerfile):** `docker build -f backend/Dockerfile -t matrix-app .` ثم `docker run -d -p 8110:8110 -v matrix-data:/data --env-file .env matrix-app` — لكن على PaaS اضبط `MATRIX_FORWARDED_ALLOW_IPS` حسب وكيل المنصة (فقرة M2 أعلاه).
+- **ما يختبره CI (مهمة `docker` في `.github/workflows/ci.yml`):** `docker compose config`، بناء الصورة، تشغيلها بقرص دائم: `/api/health` + `/` + `/legal/privacy.html` + `/legal/delete-account.html`، تسجيل حساب وإنشاء تنبيه، `docker restart`، ثم صلاحية توكن ما قبل إعادة التشغيل + دخول جديد + بقاء التنبيه (السكربت `scripts/docker_smoke.py`).
+
 ## 🔴 الرابط العام يجب أن يكون **https** لا http (وإلا فشل التطبيق المنشور كلياً — 2026-09-22)
 
 عنوان التطوير اليوم `http://<IP اللابتوب>:8110`، ووضع رابط عام **بـhttp** في `EXPO_PUBLIC_API_URL` يبدو ناجحاً
