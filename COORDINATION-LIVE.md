@@ -1675,7 +1675,7 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 - Playwright ضد خادم keyless محلي (uvicorn على 8111 + `dist` المبني + مفاتيح placeholder غير صالحة): **1 passed** ✅.
 - `pytest tests/test_user_journey_s5.py`: **2 passed** ✅.
 - `npm run lint` (tsc) ✅ · `npx playwright test --list` ✅ · YAML parse ✅.
-- CI بعد الدفع: pytest كامل + web (`npm ci` مع الـlock المحدّث) + mobile + docker (smoke + Playwright) — أتابع النتيجة وأصلح إن لزم.
+- **CI بعد الدفع: run #52367706852 على `ccb203bb` = success** — backend (pytest كامل، يشمل رحلة S5) · web (tsc + safety/alerts/quotes + vite، مع الـlock المحدّث) · mobile · **docker** (بناء الصورة + smoke + restart + **Playwright: 1 passed**).
 
 ### ملاحظات
 - `npm run test` كما هو (safety/alerts/quotes)؛ الجديد سكربت منفصل `test:web-e2e`.
