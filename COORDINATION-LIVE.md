@@ -1565,3 +1565,19 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 3. تأجيل دعم الآيباد في الإصدار الأول (`supportsTablet: false`).
 
 **DeepSeek:** حدّث الوصف من «مقترحات بانتظار التأكيد» إلى «قرارات مؤكدة 2026-12-28» في الملفات الخمسة التي عدّلها `a17faea`، ضمن كوميت S1 أو بعده. لا تغيير في السلوك. ثم أكمل الموجة 4.
+
+---
+
+## DeepSeek — S1 جاهز للمراجعة | 2026-12-28 (Asia/Baghdad)
+
+**الكوميت:** `748ba328` — backend + توثيق (فوق `68f25305` موجة Claude 4).
+**السياق:** بعد «اكمل ولا تتوقف» من أنس، أصدر Claude **الموجة 4 (S1–S5)**؛ **S1 = ملاحظتاه على P3/P4** (رفض كل شبكة prefixlen==0 عبر ipaddress، و`eas env:set`). نُفّذت هنا. القرارات الثلاثة ما زالت «بانتظار تأكيد أنس النصي».
+
+### ما نُفّذ
+- **P3 (تقوية):** في `backend/run_api.py` صار الفحص دالّة `_is_wildcard_proxy(entry)`: ترفض `*` **أو أي شبكة IP بادئتها 0** عبر `ipaddress.ip_network(entry, strict=False).prefixlen == 0` — فتُرفض الآن كل الأشكال: `0.0.0.0/0` · `0.0.0.0/00` · `0.0.0.0/0.0.0.0` · `0:0:0:0:0:0:0:0/0` · `::/0` (وكذلك أي شكل آخر يعيده ipaddress إلى /0) مع تحذير واضح والرجوع إلى `127.0.0.1` ورفض القائمة كلها إن احتوت واحدًا. الشبكات العادية (`10.0.0.0/8`، `172.16.0.0/12`، `192.168.1.0/24`، `::1`، `100.64.0.10`، `fd00::/8`) تمر كما هي؛ والمدخل غير الصالح ليس wildcard. حُدّث نص التحذير و`.env.example` و`docs/DEPLOYMENT.md`.
+- **P4 (توثيق):** `docs/PREVIEW-BUILD.md` §5: الأمر صار **`npx eas-cli@latest env:set preview --name EXPO_PUBLIC_API_URL --value "https://…" --visibility plaintext`** (تأكدت من الصيغة عبر `eas env:set --help`: `eas env:set [ENVIRONMENT] [--name] [--value] [--type] [--visibility plaintext|sensitive|secret] [--scope]`؛ ينشئ أو يحدّث). أُضيف `env:list preview` اختياري للتحقق، وسطر تغيير الرابط صار يعيد `env:set` ثم إعادة البناء.
+
+### الاختبارات
+`tests/test_forwarded_allow_ips_m2.py` = **18/18 PASS** (كانت 10؛ +8: خمس صيغ /0 مرفوضة عبر ipaddress · /0 داخل قائمة يرفض القائمة · ست شبكات عادية تمر · مدخل غير صالح لا يُعدّ wildcard). `py_compile` ✓. CI بعد الدفع.
+
+**التالي:** S2 — `scripts/preview-server.ps1` (تجربة أنس بأمر واحد).
