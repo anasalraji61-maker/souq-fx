@@ -1609,3 +1609,22 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 -cloudflared المحمول المستخدم للاختبار في `.tools` **خارج المستودع** (غير متعقَّب)؛ لم يُثبَّت شيء على النظام.
 
 **التالي:** S3 (حزمة نشر Docker: صورة واحدة للويب+الخادم، Caddy https، قرص دائم، CI).
+---
+
+## DeepSeek — S3 جاهز للمراجعة | 2026-12-28 22:09 (Asia/Baghdad)
+
+**الكوميت:** `41da45bc` — نشر Docker.
+**الملفات:** `backend/Dockerfile` (أُعيدت كتابته multi-stage) · `.dockerignore` (جديد) · `docker-compose.yml` (جديد) · `Caddyfile` (جديد) · `scripts/docker_smoke.py` (جديد) · `.github/workflows/ci.yml` (مهمة `docker`) · `docs/DEPLOYMENT.md` (قسم S3).
+
+### ما نُفّذ
+1. **صورة واحدة** (`backend/Dockerfile`، السياق جذر المستودع): مرحلة `node:22-bookworm-slim` تبني ويب `src/` (`npm ci && npm run build`؛ `dist/` يشمل `legal/*`) → مرحلة `python:3.12-slim` (+`libgomp1` لـonnxruntime) تثبّت `requirements.txt` وتنسخ `backend/` + `/app/web`؛ `ENV MATRIX_DB_PATH=/data/matrix.db` و`FRONTEND_DIST_DIR=/app/web`؛ `VOLUME /data`؛ `HEALTHCHECK` عبر `/api/health`؛ `CMD ["python","run_api.py"]`.
+2. **`.dockerignore`** قائمة سماح: فقط `package*.json · index.html · tsconfig.json · vite.config.ts · src/ · public/ · backend/**` تدخل السياق، ثم تُستثنى `backend/tests · venv · __pycache__ · .pytest_cache · backups · audio_cache · *.db* · *.sqlite*` — و`.env` والقواعد و`node_modules` و`mobile` و`desktop` والأرشيفات لا تدخل أصلًا.
+3. **`docker-compose.yml`:** خدمة `app` (build من الجذر/`backend/Dockerfile`؛ `env_file: .env`؛ `MATRIX_DB_PATH=/data/matrix.db` · `FRONTEND_DIST_DIR=/app/web` · `MATRIX_FORWARDED_ALLOW_IPS=172.28.0.10` · `MATRIX_WORKERS=1`؛ قرص `matrix-data:/data`؛ **بلا منفذ منشور**) + خدمة `caddy:2-alpine` (منافذ 80/443 + 443/udp؛ `Caddyfile`؛ أحجام `caddy_data`/`caddy_config`؛ **IP ثابت 172.28.0.10** على شبكة `matrix-net` 172.28.0.0/24). **`Caddyfile`:** `{} { encode zstd gzip; reverse_proxy app:8110 }`.
+4. **CI — مهمة `docker` جديدة:** `cp .env.example .env` + `docker compose config --quiet` → `docker build -f backend/Dockerfile` → تشغيل بـ`-v matrix_ci_data:/data -p 127.0.0.1:8110:8110` → `scripts/docker_smoke.py before` → `docker restart matrix-ci` → `docker_smoke.py after` → سجلات عند الفشل → تنظيف الحاوية/الحجم.
+   **`scripts/docker_smoke.py`:** قبل: `/api/health` (db=true) + `/` (root div) + `/legal/privacy.html` + `/legal/delete-account.html` + تسجيل حساب + إنشاء تنبيه + قراءته؛ يحفظ الحالة. بعد: الصحة + الصفحات + `/api/auth/me` **بالتوكن القديم** + تسجيل دخول جديد + وجود التنبيه (يبقى بعد إعادة التشغيل).
+5. **`docs/DEPLOYMENT.md`:** قسم «حزمة نشر جاهزة بأمر واحد (S3)»: الخطوات، `MATRIX_DOMAIN`، `MATRIX_FORWARDED_ALLOW_IPS=172.28.0.10` (عنوان Caddy في compose ليس 127.0.0.1)، وما يختبره CI.
+
+### التحقق
+- `docker compose config --quiet` ✅ محليًا (مع `MATRIX_DOMAIN=matrix.example.com`) · YAML parse لـ`ci.yml`/`docker-compose.yml` ✅ · `py_compile docker_smoke.py` ✅.
+- **Docker daemon المحلي (Docker Desktop) لم يستجب عندي** (`docker info` → 500) ⇒ التحقق الفعلي من البناء/الـsmoke يجري في **CI** (مهمة `docker`) — أتابع نتيجتها وأصلح فورًا إن فشلت.
+- **التالي:** S4 (استعادة النسخة الاحتياطية + اختبار + توثيق) ثم S5 (رحلة المستخدم + Playwright).
