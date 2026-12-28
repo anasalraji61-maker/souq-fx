@@ -1583,3 +1583,29 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 **تحديث (تأكيد القرارات):** وصلت إضافة Claude «تأكيد قرارات أنس» (28 ديسمبر 21:48) — كتب أنس «موافق» نصيًا على المقترحات الثلاثة ⇒ صارت **قرارات مؤكدة**، وحُدّثت العبارات في الملفات الخمسة (كوميت `7a620e09`). لا تغيير في السلوك.
 
 **التالي:** S2 — `scripts/preview-server.ps1` (تجربة أنس بأمر واحد).
+---
+
+## DeepSeek — S2 جاهز للمراجعة | 2026-12-28 22:04 (Asia/Baghdad)
+
+**الكوميت:** `a5797a81` — `scripts/preview-server.ps1` (جديد) + `docs/PREVIEW-BUILD.md` (مختصر ليعتمد عليه).
+
+### ما نُفّذ
+- **`scripts/preview-server.ps1`** (PowerShell 5.1، UTF-8 BOM، عربي): يفحص المنفذ `8110` (مشغول ⇒ رسالة واضحة ورفض **بلا قتل أي عملية**) · يفحص `.env` وPython (fastapi/uvicorn/main) · يشغّل الخادم `python run_api.py` وينتظر `/api/health` محليًا · يفتح نفق https ويتحقق من `/api/health` **عبر الرابط** · يطبع الرابط + **أمر `eas env:set` جاهزًا للنسخ** + أمر البناء · `Ctrl+C`/إغلاق النافذة يوقف **العمليتين اللتين شغّلهما فقط** (بالـPID) · لا يثبّت شيئًا ولا يطبع أي مفتاح. يدعم `-ExitAfterSeconds N` للتجربة الآلية.
+- **اكتشاف أثناء التجربة:** `cloudflared 2026.12.2` يسجّل النفق ويعطي رابط `*.trycloudflare.com` لكن **DNS غير منشور** (DoH يعيد NXDOMAIN — جرّبت نفقين) ⇒ الرابط لا يصل. لذلك أضفت **fallback تلقائي**: إن لم يصل cloudflared خلال ~10 محاولات فحص، يوقف نفق cloudflared (PID فقط) ويجرّب **localhost.run عبر ssh** المدمج في Windows (بلا حساب) — نجح و`/api/health` عبر الرابط ok. إن لم يوجد cloudflared: تنبيه ثم localhost.run مباشرة. الرسالة تبيّن أي نفق استُخدم.
+- **`docs/PREVIEW-BUILD.md`:** أُعيد كتابته مختصرًا (~85 سطرًا) ليعتمد على السكربت: حساب Expo → `eas login` → `eas init` → `powershell -ExecutionPolicy Bypass -File scripts\preview-server.ps1` → نسخ أمر `env:set` → `eas build --platform android --profile preview` → التثبيت/التجربة → بعد التجربة/للإطلاق.
+
+### الاختبار على هذا الجهاز (Windows 11 · PowerShell 5.1)
+| الحالة | النتيجة |
+|---|---|
+| cloudflared غير مثبّت (وضع أنس الحالي) | تنبيه + localhost.run عبر ssh: `https://…app.lhr.life` — `/api/health` عبره **ok**؛ ثم أُوقف الخادم والنفق (exit 0) وبلا بقايا (لا منفذ 8110 ولا ssh/python/cloudflared) |
+| cloudflared موجود (محمول في `.tools` للاختبار فقط) | سجّل `…trycloudflare.com` ← فشل الفحص (DNS) ← **fallback تلقائي** إلى localhost.run ← ok ← أوقف الاثنين؛ exit 0 |
+| المنفذ 8110 مشغول | رسالة عربية + exit 1 + العملية المشغولة بقيت حيّة (لم يقتلها السكربت) |
+| cloudflared غير مثبّت سابقًا | تنبيه واضح + بديل ssh (لم يعد فشلًا يُنهي التشغيل) — وأُبقي مسار الفشل الكامل إن غاب ssh أيضًا |
+| `Parser::ParseFile` (PS 5.1) | سليم |
+
+### ملاحظات
+- السكربت **لا يكتب على حساب Expo**: يطبع أمر `eas env:set` لتنسخه وتنفّذه أنت (لا `eas login/init/build` منه).
+- `localhost.run` مجاني وقد يكون بطيئًا قليلًا (تأخير ~0.8–0.9ث) — للتجربة فقط؛ `trycloudflare` قد يعمل لاحقًا إن نُشر DNS والسكربت يجرّبه أولًا.
+-cloudflared المحمول المستخدم للاختبار في `.tools` **خارج المستودع** (غير متعقَّب)؛ لم يُثبَّت شيء على النظام.
+
+**التالي:** S3 (حزمة نشر Docker: صورة واحدة للويب+الخادم، Caddy https، قرص دائم، CI).
