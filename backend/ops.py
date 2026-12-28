@@ -138,6 +138,102 @@ def backup_now() -> dict[str, Any]:
                 pass
 
 
+# ---------------------------------------------------------------------------------------------
+# Restore (S4)
+
+def _count_table(c: sqlite3.Connection, table: str) -> int:
+    """Row count of a fixed table name, 0 if the table is absent in that backup."""
+    try:
+        return int(c.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+    except sqlite3.Error:
+        return 0
+
+
+def restore_backup(source: str | Path, dest_path: str | Path, *, overwrite: bool = False) -> dict[str, Any]:
+    """Restore a gzip backup (.db.gz) into ``dest_path`` after verifying SQLite integrity.
+
+    ``source`` is either a backup name from :func:`backup_path` (``matrix-YYYYMMDD-HHMMSS.db.gz``)
+    or a path to an existing ``.db.gz`` file. ``dest_path`` is the target database file; by default
+    it must NOT exist yet (restore to a NEW path first to verify, then swap). With ``overwrite=True``
+    the target is replaced atomically via a temp file; stale ``-wal``/``-shm`` side files of the old
+    target are removed. **Stop the app before overwriting a live database** — never restore over a
+    database another process is writing to.
+
+    The decompressed copy is written to ``<dest>.restore-part``, checked with
+    ``PRAGMA integrity_check`` (must be ``ok``), counted (users/alerts), then moved into place with
+    ``os.replace``. On any failure the partial file is deleted and the destination is untouched.
+    The source ``.gz`` is only read, never modified.
+    """
+    src_info: Path | None = None
+    if isinstance(source, Path):
+        if source.is_file():
+            src_info = source
+    else:
+        raw_src = str(source or "").strip()
+        if raw_src:
+            by_name = backup_path(raw_src)  # validates BACKUP_NAME_RE → no path traversal
+            if by_name is not None:
+                src_info = by_name
+            else:
+                cand = Path(raw_src).expanduser()
+                if cand.is_file():
+                    src_info = cand
+    if src_info is None:
+        raise FileNotFoundError(f"backup not found: {source!r} (looked in {backup_dir()} and as a path)")
+
+    dest = Path(dest_path).expanduser()
+    if dest.exists() and dest.is_dir():
+        raise IsADirectoryError(f"destination is a directory: {dest}")
+    if dest.exists() and not overwrite:
+        raise FileExistsError(f"destination already exists: {dest} (pass overwrite=True / --overwrite to replace it)")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    part = dest.with_name(dest.name + ".restore-part")
+    try:
+        with gzip.open(src_info, "rb") as fi, open(part, "wb") as fo:
+            shutil.copyfileobj(fi, fo, 1024 * 1024)
+        c = sqlite3.connect(str(part))
+        try:
+            row = c.execute("PRAGMA integrity_check").fetchone()
+            integrity = str(row[0]) if row else "unknown"
+            if integrity != "ok":
+                raise RuntimeError(f"restored database failed integrity_check: {integrity}")
+            users = _count_table(c, "users")
+            alerts = _count_table(c, "alerts")
+        finally:
+            c.close()
+        if dest.exists():
+            # Side files belong to the OLD database; leaving them next to the restored file could replay
+            # an old WAL into the new database (the caller stopped the app, so they are stale).
+            for suffix in ("-wal", "-shm"):
+                side = dest.with_name(dest.name + suffix)
+                try:
+                    if side.exists():
+                        side.unlink()
+                except OSError:
+                    pass
+        os.replace(part, dest)
+        try:
+            os.chmod(dest, 0o600)
+        except OSError:
+            pass
+        info = {
+            "path": str(dest),
+            "bytes": dest.stat().st_size,
+            "integrity": integrity,
+            "users": users,
+            "alerts": alerts,
+            "source": str(src_info),
+        }
+        log.info("backup restored: %s -> %s (%d bytes, users=%d, alerts=%d)", src_info.name, dest, info["bytes"], users, alerts)
+        return info
+    finally:
+        try:
+            if part.exists():
+                part.unlink()
+        except OSError:
+            pass
+
+
 def backup_status() -> dict[str, Any]:
     files = list_backups()
     newest = files[0]["created_at"] if files else None

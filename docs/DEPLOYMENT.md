@@ -87,6 +87,46 @@
 - **بديل بلا compose (PaaS يقبل Dockerfile):** `docker build -f backend/Dockerfile -t matrix-app .` ثم `docker run -d -p 8110:8110 -v matrix-data:/data --env-file .env matrix-app` — لكن على PaaS اضبط `MATRIX_FORWARDED_ALLOW_IPS` حسب وكيل المنصة (فقرة M2 أعلاه).
 - **ما يختبره CI (مهمة `docker` في `.github/workflows/ci.yml`):** `docker compose config`، بناء الصورة، تشغيلها بقرص دائم: `/api/health` + `/` + `/legal/privacy.html` + `/legal/delete-account.html`، تسجيل حساب وإنشاء تنبيه، `docker restart`، ثم صلاحية توكن ما قبل إعادة التشغيل + دخول جديد + بقاء التنبيه (السكربت `scripts/docker_smoke.py`).
 
+## 💾 استعادة النسخة الاحتياطية (S4 — 2026-12-28)
+
+**أين النسخ؟** الخادم يأخذ نسخة SQLite متسقة تلقائيًا (online backup → فحص → gzip) كل `MATRIX_BACKUP_EVERY_H` (افتراضي 24 ساعة) إلى `MATRIX_BACKUP_DIR` (افتراضي `<مجلد القاعدة>/backups` ⇒ في Docker `/data/backups/`)، ويُبقي الأحدث `MATRIX_BACKUP_KEEP` (14)، و`MATRIX_BACKUPS=0` يوقفها. لوحة الإدارة تُدرج/تُشغّل/تُنزّل النسخ.
+
+**الأداة:** `backend/restore_backup.py` (يستدعي `ops.restore_backup`): يفكّ gzip إلى ملف مؤقت بجانب الهدف، يشغّل `PRAGMA integrity_check` (لازم `ok`)، يطبع عدد الحسابات والتنبيهات، ثم `os.replace` ذري. عند أي فشل يُحذف المؤقت ولا يُمس الهدف. **لا يعدّل النسخة `.gz`**، ويرفض الاستبدال فوق ملف موجود إلا بـ`--overwrite`؛ وعند الاستبدال يزيل `-wal`/`-shm` القديمين (بقايا القاعدة القديمة).
+
+### الاستعادة على Docker Compose (الإنتاج)
+1. **جرّب على مسار جديد أولًا (بلا إيقاف الخادم):**
+   ```bash
+   docker compose exec app python restore_backup.py --backup /data/backups/matrix-YYYYMMDD-HHMMSS.db.gz --dest /data/restore-check.db
+   docker compose exec app rm -f /data/restore-check.db     # بعد قراءة النتيجة
+   ```
+   يطبع `integrity: "ok"` و`users`/`alerts` — تأكّد أنها أرقام منطقية.
+2. **الاستبدال الفعلي (أوقف الكتابة أولًا):**
+   ```bash
+   docker compose stop app
+   docker compose run --rm --no-deps app python restore_backup.py --backup /data/backups/matrix-YYYYMMDD-HHMMSS.db.gz --dest /data/matrix.db --overwrite
+   docker compose start app
+   curl -fsS https://<domain>/api/health
+   ```
+   `docker compose run --rm --no-deps app` يستخدم نفس الصورة والبيئة وقرص `/data`؛ لا يبدأ caddy ولا نسخة ثانية من app (الأصلية متوقفة). ثم `start`.
+3. **تحقّق:** سجّل الدخول بحساب موجود وتأكّد أن التنبيهات/الدفتر كما كانت في وقت النسخة.
+4. **بدون compose (حاوية واحدة):**
+   ```bash
+   docker stop matrix-app
+   docker run --rm --entrypoint python -v matrix-data:/data matrix-app:local restore_backup.py --backup /data/backups/<name>.db.gz --dest /data/matrix.db --overwrite
+   docker start matrix-app
+   ```
+   (اسم الحاوية/الحجم حسب إعدادك.)
+5. **محليًا (بلا Docker):**
+   ```powershell
+   cd backend
+   python restore_backup.py --backup backups\matrix-YYYYMMDD-HHMMSS.db.gz --dest restore-check.db
+   # أوقف الخادم ثم: python restore_backup.py --backup backups\<name>.db.gz --dest matrix.db --overwrite
+   ```
+
+**تحذيرات:** لا تستبدل قاعدة والخادم يعمل (WAL/كتّاب آخرون)؛ لا تحذف آخر نسخة قبل التأكد؛ `candle_cache.db` (شموع فقط) لا يُستعاد ولا يلزم — يُعاد من المزوّد. `/data` يحمل `matrix.db` و`backups/` معًا؛ انسخ النسخ خارج الخادم دوريًا: `docker compose cp app:/data/backups ./backups-$(date +%F)`.
+
+**الاختبار الآلي:** `backend/tests/test_restore_backup_s4.py` — يأخذ نسخة من قاعدة فيها حساب + تنبيه، يستعيدها في **مسار جديد**، ويتحقق: `integrity_check=ok` · `users=1` · `alerts=1` · الصف كما هو · التوكن القديم يعمل · دخول جديد بكلمة المرور نفسها · التنبيه يظهر · النسخة `.gz` لم تتغير · رفض الاستبدال بلا `overwrite` · الاستبدال مع `overwrite` يزيل `-wal/-shm` · نسخة تالفة/مسار مفقود/traversal لا يمسّ الهدف · CLI يعيد 0/1. (مع `test_ops_backups_errors.py`: **16 ناجح** محليًا.)
+
 ## 🔴 الرابط العام يجب أن يكون **https** لا http (وإلا فشل التطبيق المنشور كلياً — 2026-09-22)
 
 عنوان التطوير اليوم `http://<IP اللابتوب>:8110`، ووضع رابط عام **بـhttp** في `EXPO_PUBLIC_API_URL` يبدو ناجحاً
