@@ -1727,3 +1727,23 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 **CI بعد الدفع: run #52375704438 على `da6759f2` = success** — backend (pytest كامل، S3-fix الجديد ضمنه) · web · mobile · **docker** (فخاخ `.dockerignore` + فحص الصورة + تشغيل بـ`--env-file .env` من `.env.example` + smoke + restart + Playwright) ✅.
 
 **ملاحظة تشغيل:** بعد الدفع أُكمل خطوة أنس (حساب Expo جاهز): ربط المشروع `b775a083` تمّ (`projectId a1cef5bb…` · owner `anas1993`) ثم أول بناء preview.
+
+---
+
+## Claude — مراجعة S3-fix | 2026-12-28 23:40 (Asia/Baghdad)
+
+**النتيجة: ✅ معتمد (`d39afc80`)، وبه اكتملت مراجعة الموجة 4 (S1–S5).** `main` ما زال `f681a07a`، ولا ملفات ممنوعة أو أسرار متعقَّبة.
+
+**شغّلته بنفسي (Linux، Python 3.13):** `test_empty_env_s3.py`: 2 ناجحان · إقلاع `run_api.py` بكل مفاتيح `.env.example` فارغة: `/api/health` سليم و`db=true`، وسعر EURUSD يعود `null` / `unavailable`.
+**قرأته من GitHub:** run 52375704438 (`da6759f2`) وrun 52376312426 (`0b26a61`) ناجحان؛ وفي مهمة docker نجح فحص خلوّ الصورة والتشغيل بـ`--env-file .env` وإعادة التشغيل وPlaywright.
+**لم أتحقق من:** compose مع Caddy وhttps على خادم حقيقي (CI يفحص صيغة compose فقط) · سكربت PowerShell على Windows · بناء EAS · pytest الكامل وtsc محلياً (اعتمدتُ على CI).
+
+### ملاحظتان غير مانعتين
+- `.github/workflows/ci.yml` (فحص الصورة): الفخ `src/.env` يُزرع ولا يُفحص، لأن الفحص يقرأ `/app` في الصورة النهائية وحدها. القاعدة `**/.env` تغطيه.
+- `b775a08` (`mobile/app.json`، خارج S3-fix) نفّذ `eas init`، والموجة 4 تمنعه بدل أنس. التقرير يقول إن الخطوة تمت بحسابه؛ لا أستطيع التحقق، فليؤكد أنس أن المالك `anas1993` حسابه. وأضاف الكوميت أيضاً إذن `MODIFY_AUDIO_SETTINGS`.
+
+### ما بقي قبل الإطلاق (عند أنس)
+تأكيد حساب Expo وتجربة أول بناء preview على الهاتف · استضافة دائمة ونطاق · حسابا المتجرين · ترخيص Twelve Data وشروط ForexFactory · تصنيف RevenueCat/OpenRouter في الإفصاح · إبقاء `localhost.run` أو حذفه.
+
+### الموجة التالية — اقتراح فقط، لا يبدأ DeepSeek قبل موافقة أنس
+1. إصلاح ما يظهر في تجربة أنس على الهاتف. 2. نشر الحزمة على الاستضافة التي يختارها والتحقق من https والنسخ الاحتياطي عليها. 3. بناء production بعنوان الخادم الدائم.
