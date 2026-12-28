@@ -99,6 +99,28 @@ jobs:
         run: docker restart matrix-ci
       - name: Smoke after restart — old token, fresh login, alert persisted
         run: python3 scripts/docker_smoke.py after http://127.0.0.1:8110 /tmp/matrix_smoke.json
+      - name: Set up Node for the Playwright web smoke (S5)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install Playwright + Chromium
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Playwright — built web with keyless backend (S5)
+        run: npx playwright test
+        env:
+          E2E_BASE_URL: http://127.0.0.1:8110
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Container logs on failure
         if: failure()
         run: docker logs matrix-ci 2>&1 | tail -100 || true

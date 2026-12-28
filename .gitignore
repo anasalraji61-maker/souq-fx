@@ -13,3 +13,8 @@ mobile/_debug_photos/
 
 # لقطات قبل/بعد لموجات تحسين الواجهة (تُشارَك بالمسارات ولا تُدفع مع الكود)
 ui/polish-v1-screens/
+
+# Playwright (S5 web smoke)
+test-results/
+playwright-report/
+blob-report/

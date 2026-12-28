@@ -12,7 +12,8 @@
     "test:safety": "tsx src/server/agentEngine.safety.test.ts",
     "test:alerts": "tsx src/utils/alertCross.test.ts",
     "test:quotes": "tsx src/api/quoteHub.test.ts",
-    "test": "npm run test:safety && npm run test:alerts && npm run test:quotes"
+    "test": "npm run test:safety && npm run test:alerts && npm run test:quotes",
+    "test:web-e2e": "playwright test"
   },
   "dependencies": {
     "@google/genai": "^2.24.0",
@@ -26,6 +27,7 @@
     "tailwind-merge": "^2.6.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",

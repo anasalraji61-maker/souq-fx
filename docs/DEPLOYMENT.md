@@ -85,7 +85,7 @@
 5. سجّل حسابًا من التطبيق/الموقع ثم `docker compose restart app` (أو `up -d --build` مجددًا) وتأكد أن الحساب والتنبيه باقيان (القرص `matrix-data`).
 6. حدّث `EXPO_PUBLIC_API_URL` (بيئتا EAS `preview`/`production`) بالرابط الدائم ثم أعد بناء التطبيق.
 - **بديل بلا compose (PaaS يقبل Dockerfile):** `docker build -f backend/Dockerfile -t matrix-app .` ثم `docker run -d -p 8110:8110 -v matrix-data:/data --env-file .env matrix-app` — لكن على PaaS اضبط `MATRIX_FORWARDED_ALLOW_IPS` حسب وكيل المنصة (فقرة M2 أعلاه).
-- **ما يختبره CI (مهمة `docker` في `.github/workflows/ci.yml`):** `docker compose config`، بناء الصورة، تشغيلها بقرص دائم: `/api/health` + `/` + `/legal/privacy.html` + `/legal/delete-account.html`، تسجيل حساب وإنشاء تنبيه، `docker restart`، ثم صلاحية توكن ما قبل إعادة التشغيل + دخول جديد + بقاء التنبيه (السكربت `scripts/docker_smoke.py`).
+- **ما يختبره CI (مهمة `docker` في `.github/workflows/ci.yml`):** `docker compose config`، بناء الصورة، تشغيلها بقرص دائم: `/api/health` + `/` + `/legal/privacy.html` + `/legal/delete-account.html`، تسجيل حساب وإنشاء تنبيه، `docker restart`، ثم صلاحية توكن ما قبل إعادة التشغيل + دخول جديد + بقاء التنبيه (السكربت `scripts/docker_smoke.py`). **ثم اختبار Playwright على الحاوية نفسها (بلا مفاتيح):** الصفحة تفتح، تظهر «غير متاح»، ولا يظهر سعر ولا شمعة (`e2e/web-keyless.spec.ts`).
 
 ## 💾 استعادة النسخة الاحتياطية (S4 — 2026-12-28)
 
