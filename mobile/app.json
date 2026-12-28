@@ -53,6 +53,9 @@
       "versionCode": 1,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
+      ],
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS"
       ]
     },
     "web": {
@@ -99,7 +102,11 @@
       ]
     ],
     "extra": {
-      "appName": "MATRIX"
-    }
+      "appName": "MATRIX",
+      "eas": {
+        "projectId": "a1cef5bb-9ca0-4bc8-9240-f4644923513b"
+      }
+    },
+    "owner": "anas1993"
   }
 }
