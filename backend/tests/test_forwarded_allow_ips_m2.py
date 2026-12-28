@@ -6,6 +6,8 @@ every per-IP rate/quota limit).
 """
 from __future__ import annotations
 
+import pytest
+
 import run_api
 
 
@@ -70,3 +72,31 @@ def test_wildcard_cidr_inside_a_list_refuses_the_whole_list(monkeypatch, capsys)
     monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", "10.0.0.1, 0.0.0.0/0")
     assert run_api.forwarded_allow_ips_from_env() == "127.0.0.1"
     assert "WARNING" in capsys.readouterr().err
+
+
+
+# Claude P3 follow-up: any network with prefix length 0 is a wildcard, in any spelling (via ipaddress)
+
+@pytest.mark.parametrize("value", ["0.0.0.0/00", "0.0.0.0/0.0.0.0", "0:0:0:0:0:0:0:0/0", "0.0.0.0/0", "::/0"])
+def test_any_zero_prefix_network_is_refused(monkeypatch, capsys, value):
+    monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", value)
+    assert run_api.forwarded_allow_ips_from_env() == "127.0.0.1"
+    assert "WARNING" in capsys.readouterr().err
+
+
+def test_zero_prefix_network_inside_a_list_refuses_the_whole_list(monkeypatch, capsys):
+    monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", "10.0.0.1, 0:0:0:0:0:0:0:0/0")
+    assert run_api.forwarded_allow_ips_from_env() == "127.0.0.1"
+    assert "WARNING" in capsys.readouterr().err
+
+
+def test_other_networks_are_not_mistaken_for_wildcards(monkeypatch):
+    for value in ["10.0.0.0/8", "172.16.0.0/12", "192.168.1.0/24", "::1", "100.64.0.10", "fd00::/8"]:
+        monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", value)
+        assert run_api.forwarded_allow_ips_from_env() == value
+
+
+def test_invalid_entry_is_not_treated_as_wildcard(monkeypatch):
+    # not an IP/CIDR and not '*': passed through unchanged (uvicorn ignores what it cannot parse)
+    monkeypatch.setenv("MATRIX_FORWARDED_ALLOW_IPS", "not-an-ip")
+    assert run_api.forwarded_allow_ips_from_env() == "not-an-ip"

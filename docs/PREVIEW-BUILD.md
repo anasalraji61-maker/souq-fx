@@ -60,11 +60,16 @@ cloudflared tunnel --url http://127.0.0.1:8110
 `EXPO_PUBLIC_API_URL` يُدمَج في الحزمة وقت البناء، لذا يجب ضبطه **قبل** `eas build`:
 ```powershell
 cd C:\Users\AkarTech\Downloads\souq-fx\mobile
-npx eas-cli@latest env:create --name EXPO_PUBLIC_API_URL --value "https://xxxx…trycloudflare.com" --environment preview --visibility plaintext
+npx eas-cli@latest env:set preview --name EXPO_PUBLIC_API_URL --value "https://xxxx…trycloudflare.com" --visibility plaintext
+```
+- `env:set` هو الأمر الحالي (eas-cli 21+؛ ينشئ القيمة أو يحدّثها). إن ظهرت رسالة أن الأمر مهجور فحدّث `eas-cli` عبر `@latest`.
+```powershell
+# (اختياري) للتأكد من القيمة المحفوظة:
+npx eas-cli@latest env:list preview
 ```
 - أو من لوحة Expo: مشروعك → **Environment variables** → بيئة `preview` → أضف `EXPO_PUBLIC_API_URL` بالقيمة نفسها.
 - **لا** تضع هذه القيمة في `mobile/app.json` ولا في مستودع git.
-- إن تغيّر رابط النفق لاحقًا: حدّث القيمة (`eas env:update`) **ثم أعد البناء** — لا يكفي تحديثها وحدها.
+- إن تغيّر رابط النفق لاحقًا: أعد الأمر نفسه بالقيمة الجديدة (`npx eas-cli@latest env:set preview --name EXPO_PUBLIC_API_URL --value "https://<الجديد>" --visibility plaintext`) **ثم أعد البناء** — لا يكفي تحديث القيمة وحدها.
 
 ## 6) ابنِ نسخة `preview` لأندرويد (APK داخلي)
 ```powershell

@@ -1,3 +1,4 @@
+import ipaddress
 import os
 import sys
 
@@ -8,7 +9,18 @@ FORWARDED_ALLOW_IPS_ENV = "MATRIX_FORWARDED_ALLOW_IPS"
 DEFAULT_FORWARDED_ALLOW_IPS = "127.0.0.1"
 
 
-WILDCARD_PROXY_ENTRIES = {"*", "0.0.0.0/0", "::/0"}
+def _is_wildcard_proxy(entry: str) -> bool:
+    """True for entries that trust every proxy: ``*``, or ANY IP network with prefix length 0.
+
+    ``ipaddress`` normalises alternative spellings to the same /0 network, so ``0.0.0.0/0``,
+    ``0.0.0.0/00``, ``0.0.0.0/0.0.0.0``, ``0:0:0:0:0:0:0:0/0`` and ``::/0`` are all refused.
+    """
+    if entry == "*":
+        return True
+    try:
+        return ipaddress.ip_network(entry, strict=False).prefixlen == 0
+    except ValueError:
+        return False
 
 
 def forwarded_allow_ips_from_env() -> str:
@@ -20,19 +32,21 @@ def forwarded_allow_ips_from_env() -> str:
       * default ``127.0.0.1`` - a Caddy/nginx on the same machine (the VPS setup);
       * on a PaaS (Railway / Render / Fly...) set this to the platform proxy's address/range (or put
         Caddy on the same host), otherwise every visitor shares one IP;
-      * wildcard trust is refused - ``*``, ``0.0.0.0/0`` and ``::/0`` all trust every proxy, which
-        lets any client spoof ``X-Forwarded-For`` and bypass every per-IP limit. We print a clear
-        warning and fall back to ``127.0.0.1`` instead.
+      * wildcard trust is refused - ``*`` or ANY network with prefix length 0 (``0.0.0.0/0``,
+        ``::/0``, ``0.0.0.0/00``, ``0:0:0:0:0:0:0:0/0`` ...; normalised via ipaddress) trusts every
+        proxy, which lets any client spoof ``X-Forwarded-For`` and bypass every per-IP limit. We
+        print a clear warning and fall back to ``127.0.0.1`` instead.
     """
     raw = (os.getenv(FORWARDED_ALLOW_IPS_ENV) or "").strip() or DEFAULT_FORWARDED_ALLOW_IPS
     entries = [p.strip() for p in raw.split(",") if p.strip()]
     if not entries:
         return DEFAULT_FORWARDED_ALLOW_IPS
-    wildcards = [p for p in entries if p in WILDCARD_PROXY_ENTRIES]
+    wildcards = [p for p in entries if _is_wildcard_proxy(p)]
     if wildcards:
         print(
             f"[run_api] WARNING: {FORWARDED_ALLOW_IPS_ENV}={','.join(wildcards)} is refused - trusting "
-            "every proxy (wildcard: *, 0.0.0.0/0 or ::/0) lets any client spoof X-Forwarded-For and "
+            "every proxy (wildcard: *, or a /0 network such as 0.0.0.0/0 or ::/0) lets any client spoof "
+            "X-Forwarded-For and "
             "bypass the per-IP rate/quota limits. "
             f"Falling back to {DEFAULT_FORWARDED_ALLOW_IPS} (set explicit proxy IPs/CIDRs instead).",
             file=sys.stderr,
