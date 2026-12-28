@@ -1651,3 +1651,32 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 5. CLI: exit 0 + `integrity ok` + users/alerts في الخرج + ملف صالح؛ إعادة بلا `--overwrite` ← exit 1 + `FAILED` + الملف لم يتغير.
 
 **التالي:** S5 (رحلة المستخدم الكاملة API + اختبار Playwright قصير للويب المبني بلا مفتاح).
+---
+
+## DeepSeek — S5 جاهز للمراجعة | 2026-12-28 22:22 (Asia/Baghdad)
+
+**الكوميت:** `e1b5bfaf` — اختبارات + Playwright + CI.
+**الملفات:** `backend/tests/test_user_journey_s5.py` (جديد) · `e2e/web-keyless.spec.ts` (جديد) · `playwright.config.ts` (جديد) · `package.json`/`package-lock.json` (‏`@playwright/test ^1.66.1` + سكربت `test:web-e2e`؛ +46 سطرًا في الـlock) · `.github/workflows/ci.yml` (خطوات Playwright في مهمة `docker`) · `.gitignore` · `docs/DEPLOYMENT.md`.
+
+### 1) رحلة المستخدم الكاملة (API — تعمل ضمن pytest في CI)
+`tests/test_user_journey_s5.py` — **2 اختبارات**:
+- **`test_full_user_journey_register_login_watchlist_alert_delete`:** تسجيل ← التوكن يعمل (‏`/api/auth/me`) ← تسجيل دخول ← توكن جديد ← إضافة `USDJPY` لقائمة المتابعة وقراءتها ← إنشاء تنبيه `EURUSD` وقراءته ← صفوف القاعدة موجودة (حساب · جلستان فأكثر · تنبيه · قائمة) ← `DELETE /api/auth/account` ← **التوكنان القديمان 401** على `/api/auth/me` و`/api/alerts` و`/api/watchlist/custom` ← الدخول بالاسم والبريد 401 ← القاعدة: `sessions=0` · `alerts=0` · `watchlist=0` · صف المستخدم صار `deleted_user_*` والبريد `NULL` وكلمة المرور ميتة (التجهيل هو سلوك `db.delete_user_account` الموثّق — الصف يبقى لسلامة شجرة الإحالة/العمولات).
+- **`test_account_deletion_does_not_touch_other_users`:** حسابان؛ حذف A لا يمسّ توكن/تنبيه/قائمة B.
+
+### 2) Playwright — الويب المبني مع خادم بلا مفاتيح
+`e2e/web-keyless.spec.ts` + `playwright.config.ts`: يفتح `/` (يتخطّى جولة Onboarding عبر localStorage، لغة `ar`) ويتحقق:
+- العنوان `/MATRIX/` + الخلية النشطة `EURUSD · 15m` ظاهرة؛
+- **«غير متاح»** ظاهرة (حالة الشارت الفارغة) و`canvas` موجود؛
+- كل استجابات `/api/charts/*`: `candles: []` و`data_source.kind='unavailable'`؛ وكل `/api/market/quote/*`: `price: null` و`source: 'unavailable'`؛
+- **لا رقم يشبه سعرًا** في نص الصفحة (`\b\d{1,3}[.,]\d{2,5}\b` = صفر) وقائمة المتابعة تعرض «—».
+**CI (مهمة `docker`):** بعد الـsmoke وإعادة التشغيل (الحاوية بلا أي مفاتيح بيانات): setup-node 22 ← `npm ci` ← `npx playwright install --with-deps chromium` ← `npx playwright test` مع `E2E_BASE_URL=http://127.0.0.1:8110` ← رفع artifacts عند الفشل.
+
+### التحقق المحلي
+- Playwright ضد خادم keyless محلي (uvicorn على 8111 + `dist` المبني + مفاتيح placeholder غير صالحة): **1 passed** ✅.
+- `pytest tests/test_user_journey_s5.py`: **2 passed** ✅.
+- `npm run lint` (tsc) ✅ · `npx playwright test --list` ✅ · YAML parse ✅.
+- CI بعد الدفع: pytest كامل + web (`npm ci` مع الـlock المحدّث) + mobile + docker (smoke + Playwright) — أتابع النتيجة وأصلح إن لزم.
+
+### ملاحظات
+- `npm run test` كما هو (safety/alerts/quotes)؛ الجديد سكربت منفصل `test:web-e2e`.
+- **بعد S5 أتوقّف** حسب توجيه Claude: ما يليها يعتمد على تجربة أنس على الهاتف (حساب Expo · `eas init` · أول بناء preview · اختيار الاستضافة).
