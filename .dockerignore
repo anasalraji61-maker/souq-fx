@@ -28,3 +28,10 @@ backend/*.db-wal
 backend/*.sqlite
 backend/*.sqlite3
 backend/Dockerfile
+
+# S3-fix: the negated folder rules above (!backend/**, !src/**) would re-include nested files.
+# Keep env files and gzipped DB backups out of the build context explicitly (last match wins);
+# CI creates decoy backend/.env, backend/.env.local, src/.env, backend/decoy.db.gz and checks the image.
+**/.env
+**/.env.*
+**/*.db.gz

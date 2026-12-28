@@ -53,7 +53,7 @@ load_dotenv(_ROOT / ".env")
 load_dotenv()
 
 APP_NAME = "MATRIX"
-API_PORT = int(os.getenv("MATRIX_PORT", "8100"))
+API_PORT = int(os.getenv("MATRIX_PORT") or "8100")  # S3-fix: empty env = default
 
 
 @asynccontextmanager

@@ -70,7 +70,7 @@ def resolve_voice_id() -> str:
 
 def _cache_path(clean: str, vid: str) -> Path:
     """Cache file for a narration text/voice pair (single source of truth for the hash key)."""
-    model = os.getenv("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2")
+    model = os.getenv("ELEVENLABS_MODEL_ID") or "eleven_multilingual_v2"  # S3-fix: empty env = default
     digest = hashlib.sha256(f"{vid}|{model}|{clean}".encode("utf-8")).hexdigest()[:32]
     return CACHE_DIR / f"{digest}.mp3"
 
@@ -106,7 +106,7 @@ def synthesize(text: str, voice_id: str | None = None) -> Path:
     vid = (voice_id or resolve_voice_id()).strip()
     if not re.fullmatch(r"[A-Za-z0-9]{10,40}", vid):
         raise ValueError("bad voice id")
-    model = os.getenv("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2")
+    model = os.getenv("ELEVENLABS_MODEL_ID") or "eleven_multilingual_v2"  # S3-fix: empty env = default
     out = _cache_path(clean, vid)
     if out.exists() and out.stat().st_size > 0:
         return out
@@ -145,6 +145,6 @@ def status() -> dict:
         "configured": configured(),
         "voice_id": voice,
         "error": err,
-        "model_id": os.getenv("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2"),
+        "model_id": os.getenv("ELEVENLABS_MODEL_ID") or "eleven_multilingual_v2",  # S3-fix: empty env = default
         "cache_files": len(list(CACHE_DIR.glob("*.mp3"))),
     }

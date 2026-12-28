@@ -12,9 +12,6 @@
   أو ssh (مدمج في Windows 10/11 — يُستخدم مع localhost.run بلا حساب).
   لا يثبّت السكربت أي شيء، ولا يطبع أي مفتاح أو قيمة من .env.
 
-.PARAMETER Port
-  منفذ الخادم المحلي (افتراضي 8110). إن كان مشغولاً يرفض السكربت المتابعة ولا يقتل العملية المشغولة.
-
 .PARAMETER CloudflaredPath
   مسار cloudflared.exe يدوياً إن لم يكن على PATH (اختياري).
 
@@ -22,7 +19,6 @@
   للتجربة الآلية فقط: 0 = ينتظر Ctrl+C (الافتراضي). >0 = يتوقف تلقائياً بعد N ثانية من الجاهزية.
 #>
 param(
-    [int]$Port = 8110,
     [string]$CloudflaredPath = "",
     [int]$ExitAfterSeconds = 0
 )
@@ -36,6 +32,8 @@ $RepoRoot   = Split-Path -Parent $ScriptDir
 $BackendDir = Join-Path $RepoRoot 'backend'
 $MobileDir  = Join-Path $RepoRoot 'mobile'
 $EnvFile    = Join-Path $RepoRoot '.env'
+# S2-fix: run_api.py always binds 8110, so there is no -Port parameter (it could not change it).
+$Port = 8110
 
 function Say([string]$Text) { Write-Host $Text }
 function Warn([string]$Text) { Write-Host ("[تنبيه] " + $Text) -ForegroundColor Yellow }
@@ -85,6 +83,8 @@ try {
 
     Say "MATRIX — تجربة أندرويد: الخادم + نفق https"
     Say "------------------------------------------------------------"
+    Say "تنبيه خصوصية: كل حركة هذه التجربة (ومنها كلمة المرور) تمر عبر نفق طرف ثالث (cloudflared أو localhost.run)."
+    Say "استخدم حسابًا تجريبيًا وكلمة مرور غير مستعملة في أي مكان آخر، ولا ترسل بيانات حقيقية حسّاسة."
 
     # 1) المنفذ مشغول؟
     $portBusy = $false

@@ -419,7 +419,7 @@ _CACHE_FRESH: dict[str, int] = {
 
 CACHE_TTL = _CACHE_FRESH if _CACHE_MODE == "fresh" else _CACHE_SHARED
 # Serve stale up to 15 min when robot consumes quota (429)
-STALE_MAX_SEC = int(os.getenv("TWELVE_DATA_STALE_MAX", "900"))
+STALE_MAX_SEC = int(os.getenv("TWELVE_DATA_STALE_MAX") or "900")  # S3-fix: empty env = default
 
 _cache: dict[str, tuple[float, list[dict]]] = {}
 

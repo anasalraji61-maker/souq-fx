@@ -18,8 +18,9 @@ import wave
 from pathlib import Path
 
 VOICES = {
-    "ar": os.getenv("MATRIX_PIPER_VOICE_AR", "ar_JO-kareem-medium"),
-    "en": os.getenv("MATRIX_PIPER_VOICE_EN", "en_US-lessac-medium"),
+    # S3-fix: empty env (e.g. a .env copied from .env.example) = the built-in voice default.
+    "ar": os.getenv("MATRIX_PIPER_VOICE_AR") or "ar_JO-kareem-medium",
+    "en": os.getenv("MATRIX_PIPER_VOICE_EN") or "en_US-lessac-medium",
 }
 _AR = re.compile(r"[؀-ۿ]")
 _lock = threading.Lock()

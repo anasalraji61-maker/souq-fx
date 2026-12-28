@@ -85,14 +85,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate docker-compose.yml syntax
+      - name: Prepare empty .env from .env.example + decoy files that must not enter the image (S3-fix)
         run: |
           cp .env.example .env
-          MATRIX_DOMAIN=matrix.example.com docker compose config --quiet
+          # Decoys inside the allow-listed folders: must be ignored by .dockerignore and never reach the image.
+          echo "S3_DECOY=must-not-be-in-image" > backend/.env
+          echo "S3_DECOY=must-not-be-in-image" > backend/.env.local
+          echo "S3_DECOY=must-not-be-in-image" > src/.env
+          echo "decoy db backup" > backend/decoy.db.gz
+          echo "S3_DECOY=must-not-be-in-image" > .env.local
+      - name: Validate docker-compose.yml syntax
+        run: MATRIX_DOMAIN=matrix.example.com docker compose config --quiet
       - name: Build single image (web src/ + /legal/* + backend)
         run: docker build -f backend/Dockerfile -t matrix-ci:test .
-      - name: Start container with a persistent /data volume
-        run: docker run -d --name matrix-ci -p 127.0.0.1:8110:8110 -v matrix_ci_data:/data matrix-ci:test
+      - name: Image must not contain env files, db backups or tests (S3-fix)
+        run: |
+          docker run --rm --entrypoint sh matrix-ci:test -c '
+            set -e
+            for f in /app/.env /app/.env.local /app/decoy.db.gz; do
+              if [ -e "$f" ]; then echo "LEAKED $f"; exit 1; fi
+            done
+            if [ -d /app/tests ]; then echo "LEAKED /app/tests"; exit 1; fi
+            echo "image clean: no env files / db backups / tests"
+          '
+      - name: Start container with persistent /data + the empty .env.example environment (S3-fix)
+        run: docker run -d --name matrix-ci -p 127.0.0.1:8110:8110 -v matrix_ci_data:/data --env-file .env -e MATRIX_DB_PATH=/data/matrix.db -e FRONTEND_DIST_DIR=/app/web -e MATRIX_WORKERS=1 matrix-ci:test
       - name: Smoke before restart — health, /, /legal/*, register + alert
         run: python3 scripts/docker_smoke.py before http://127.0.0.1:8110 /tmp/matrix_smoke.json
       - name: Restart the container (same volume)

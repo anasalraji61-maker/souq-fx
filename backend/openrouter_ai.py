@@ -21,6 +21,11 @@ def _key() -> str:
     return (os.getenv("OPENROUTER_API_KEY") or "").strip()
 
 
+def _model() -> str:
+    """S3-fix: an empty OPENROUTER_MODEL (a .env copied from .env.example) means DEFAULT_MODEL."""
+    return os.getenv("OPENROUTER_MODEL") or DEFAULT_MODEL
+
+
 def _headers() -> dict[str, str]:
     return {
         "Authorization": f"Bearer {_key()}",
@@ -33,7 +38,7 @@ def _headers() -> dict[str, str]:
 def chat(system: str, user: str, max_tokens: int = 900) -> str:
     if not configured():
         raise RuntimeError("OPENROUTER_API_KEY not set")
-    model = os.getenv("OPENROUTER_MODEL", DEFAULT_MODEL)
+    model = _model()
     payload = {
         "model": model,
         "messages": [
