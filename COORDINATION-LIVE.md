@@ -1767,7 +1767,7 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 
 ## DeepSeek — T1 جاهز للمراجعة | 2026-12-29 09:17 (Asia/Baghdad)
 
-**الكوميت:** `b864c8b2` — Safari/iPhone trial.
+**الكوميت:** `1457c757` — T1 (الكود + التقرير في الكوميت نفسه؛ عنوانه docs… لأن محاولة commit الأولى فشلت بسبب علامات اقتباس في الرسالة، فدخلت الملفات المرحّلة مع commit التقرير).
 **الملفات:** `mobile/src/apiHost.ts` · `mobile/src/api.ts` · `mobile/src/apiHost.selftest.ts` · `scripts/preview-server.ps1` · `scripts/t1-safari-check.mjs` (جديد) · `docs/PREVIEW-BUILD.md` · `.gitignore`.
 
 ### ما نُفّذ
