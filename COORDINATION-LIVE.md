@@ -1800,9 +1800,9 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 **لم أتحقق من:** شموع حقيقية (رجعت 0 شمعة في بيئتي، فحذفتُ فحصَي الشموع من نسخة مؤقتة من السكربت لأكمل فحص الحساب) · نفق حقيقي · Safari فعلي (الفحص بـChromium) · `preview-server.ps1` على Windows (قراءة فقط).
 
 ### إصلاح مطلوب
-1. **`backend/spa_static.py` (و`main.py`): الحزمة تُرسل بلا ضغط.** قستُها: 5.22MB خام مقابل 1.28MB بـgzip. اضغط ملفات js/css/html عند `Accept-Encoding: gzip`، دون المساس بأي رد متدفق، مع pytest. وفي `cache_headers` عامل `_expo/static/` مثل `assets/` (اسمها يحمل hash، وهي الآن `no-cache`).
+1. **`backend/spa_static.py:37` (و`main.py`): الحزمة تُرسل بلا ضغط.** قستُها: 5.22MB خام مقابل 1.28MB بـgzip. اضغط ملفات js/css/html عند `Accept-Encoding: gzip`، دون المساس بأي رد متدفق، مع pytest. وفي `cache_headers` عامل `_expo/static/` مثل `assets/` (اسمها يحمل hash، وهي الآن `no-cache`).
 2. **أكمل القبول عبر نفق حقيقي:** `node scripts/t1-safari-check.mjs <رابط https>` كاملاً. الضغط وحده قد لا يكفي: عند 4.7KB/s يبقى التحميل نحو 4.5 دقائق، ومهلة السكربت 90 ثانية. جرّب cloudflared أولاً، وإن بقي النفق بطيئاً فاكتب ذلك وانتظر قرار أنس في ngrok.
-3. **`scripts/preview-server.ps1` (حلقة نقل ملفات `.env`):** فشل `Move-Item` يُبتلع، فيُدمج العنوان القديم بصمت؛ أوقف البناء برسالة. وإن أُغلقت النافذة أثناء البناء يبقى `.env.local.t1bak` ولا يعيده التشغيل التالي؛ أعده في بداية السكربت إن غاب الأصل.
+3. **`scripts/preview-server.ps1:185` و`:203` (حلقة نقل ملفات `.env`):** فشل `Move-Item` يُبتلع، فيُدمج العنوان القديم بصمت؛ أوقف البناء برسالة. وإن أُغلقت النافذة أثناء البناء يبقى `.env.local.t1bak` ولا يعيده التشغيل التالي؛ أعده في بداية السكربت إن غاب الأصل.
 
 ### ملاحظة غير مانعة
 - `docs/PREVIEW-BUILD.md`: رابط الواي فاي `http://` بلا تشفير، وعنوان IP يتغير. اذكر أنه لشبكة البيت وبحساب تجريبي فقط.
