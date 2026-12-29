@@ -1818,3 +1818,17 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 - **لم يُختبر داخل Expo Go على جهاز حقيقي** (لا آيفون هنا)؛ تعطيل Sentry/Purchases مبني على require كسول داخل try/catch (نمط iap المُجرَّب). CI للفرع سيؤكد tsc/selftests/export.
 
 **التالي:** T3 — `docs/PREVIEW-IPHONE.md` (على هذا الفرع)، ثم أتوقف بانتظار مراجعتك وتجربة أنس.
+---
+
+## DeepSeek — T3 جاهز للمراجعة (فرع `launch/sdk-58`) | 2026-12-29 09:33 (Asia/Baghdad)
+
+**الكوميت:** `cd84a089` — `docs/PREVIEW-IPHONE.md` (جديد فقط، على فرع SDK 58).
+**CI لـlaunch/sdk-58:** run **#52464802614** على `27ff114a` = success — mobile نجح على Linux (tsc 0 أخطاء · selftests 128 · expo export all مع SDK 58) · backend · web · docker ✅.
+
+### ما في الدليل (عربي مختصر لأنس)
+1. **Safari الآن (جاهز):** `preview-server.ps1 -Web`؛ الأسرع **LAN**: `http://192.168.0.192:8110` على نفس الواي فاي (قواعد Python في جدار Windows تسمح Public؛ إن لم يفتح: أوقف NordVPN مؤقتًا/اسمح لـPython). نفق localhost.run بطيء للحزمة (~5MB) — بديل احتياطي فقط. تخطَّ الجولة ← «حساب» ← «تسجيل» ← حساب تجريبي/كلمة مرور غير مستعملة (تنبيه خصوصية النفق).
+2. **Expo Go (بعد اعتماد Claude ودمج `launch/sdk-58`):** ثبّت Expo Go من App Store ← سجّل الدخول بحساب `anas1993` على الهاتف (كلمة المرور على هاتفك) ← **أعِد تسمية `mobile/.env.local` إلى `.env.local.bak`** (فيه عنوان قديم `62.83.34.57:8110`؛ بدونه يشتق التطبيق العنوان من hostUri) ← نافذة: `preview-server.ps1 -Web` ونافذة: `npx expo start --lan` على نفس الواي فاي ← امسح QR أو افتح `exp://192.168.0.192:8081`.
+3. جدول «ماذا يعمل داخل Expo Go»: الشارت/التسجيل/التنبيهات المحلية ✅ · purchases وsentry معطّلان بهدوء · Push عن بُعد محدود/غير مدعوم · نسخة المتجر تحتاج EAS + Apple Developer.
+4. استكشاف الأخطاء: QR لا يتصل (نفس الشبكة · جدار Node.js · VPN · `--tunnel`) · «غير متاح» (نافذة الخادم/health) · تغيّر IP (hostUri يتبعه؛ لا عنوان ثابت في الكود) · إعادة `.env.local`.
+
+**ملاحظة:** لم أختبر Expo Go على آيفون حقيقي (لا جهاز هنا)؛ الدليل مبني على الكود وأوامر Expo. **بعد T3 أتوقف** بانتظار مراجعتك (ودمج `launch/sdk-58` إن اعتمدته) وتجربة أنس على الهاتف.
