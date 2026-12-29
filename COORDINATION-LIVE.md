@@ -1788,3 +1788,33 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 **CI بعد الدفع: run #52463198527 على `0c88041e` = success** — backend · web · mobile (tsc + selftests 128 + expo export all) · docker (smoke + Playwright) ✅.
 
 **التالي:** T2 — ترقية Expo SDK 58 على فرع `launch/sdk-58` ثم T3 `docs/PREVIEW-IPHONE.md`.
+---
+
+## DeepSeek — T2 جاهز للمراجعة (فرع `launch/sdk-58`) | 2026-12-29 09:29 (Asia/Baghdad)
+
+**الفرع:** `launch/sdk-58` من `launch/wave-1` @ `9a450c2a` — **غير مدموج** (كما طلبت).
+**الكوميت:** `2c4e788f` — mobile فقط.
+
+### الترقية (SDK 57 → 58)
+`expo 58.1.5` · `react-native 0.88.2` · `react/react-dom 19.3.0` · `@expo/metro-runtime 58.0.19` · `expo-audio 58.0.12` · `expo-constants 58.0.16` · `expo-notifications 58.1.12` · `expo-secure-store 58.0.4` · `expo-sharing 58.0.25` · `expo-speech 58.0.4` · `expo-splash-screen 58.0.16` · `expo-status-bar 58.0.6` · **`expo-asset ~58.0.21`** (peer جديد لـexpo-audio، أضافه expo-doctor) · `@sentry/react-native 8.28.1` · `react-native-screens 4.31.0` · `safe-area-context 5.11.1` · `svg 15.16.0` · `view-shot 6.1.1` · `react-native-web 0.21.4` · `@types/react ~19.3.0` (كان مكرّرًا في dependencies+devDependencies — نُظّف) · `react-native-purchases ^10.11.0` بلا تغيير.
+**package-lock:** أُعيد توليده نظيفًا بعد فشل npm على تعارض peer في الـlock القديم (`@sentry/react-native@8.28.1` ← peerOptional `expo-router@*` ← `expo-router@58.1.2` يطلب `expo-constants@^58.0.16`)؛ الحل: حذف `node_modules` + `package-lock.json` ثم `npm install` نظيف (لا `expo-router` مثبّت).
+
+### إصلاحات كود SDK 58 (RN 0.88 types)
+- **10 ملفات:** refs صارت أنواع instance المُصدَّرة من `react-native`: `ViewInstance` · `ScrollViewInstance` · `TextInputInstance` (بدل `View`/`ScrollView`/`TextInput` التي صارت أنواع مكوّنات): `MatrixChart` (‏`plotRef` · `priceAxisRef` · `timeAxisRef` · `ctxMenuRef` + معاملا `resolveWebNode`/`webDialogCovers`) · `AppErrorBoundary` (`retryRef`) · `ChannelChatPanel` (`scrollRef`) · `FrameSizedGrid` (`cellRefs`) · `MatrixEdgeRails` (`railRef` · `ref` · `btnRefs` + معاملا `btn`) · `PracticePanel` (`trackRef`) · `SymbolPairMenu` (`wrapRef`) · `TimeframeBar` (`scrollRef`) · `TradeJournalPanel` (6 refs TextInput + `panelRef`) · `TerminalScreen` (`layoutMenuRef` · `phoneStripRef`) — مع `import type` من react-native في كل ملف.
+- `MatrixChart`: `PointerEventLike.currentTarget` صار `any` (تعليق: RN 0.88 يكتبه `number | ReactNativeElement` ونحن نستخدم DOM helpers على الويب فقط).
+
+### Expo Go — تعطيل Sentry/Purchases بهدوء
+- `iap.ts`: كان أصلًا `require('react-native-purchases')` كسولًا داخل try/catch + `import type` فقط ⇒ لا تغيير.
+- `crashReporting.ts`: كان `import * as Sentry` **ثابتًا** (يُستورد من `index.ts` قبل التركيب) ⇒ صار `sentrySdk()` كسول عبر `require` داخل try/catch + `import type`؛ `initCrashReporting`/`reportError` يخرجان بهدوء إن غابت الوحدة الأصلية أو فشل `init` — نفس نمط iap.
+- `notifications.ts` روجعت: كل نداءات expo-notifications داخل try/catch أصلًا (‏`getExpoPushTokenAsync` بمهلة 10ث · الأذونات…) — لا تغيير.
+- `app.json`: `expo-asset` أُضيف إلى plugins (أضافه `expo install`).
+
+### التحقق
+- `npx expo install --check` → **Dependencies are up to date** ✅
+- `npx expo-doctor@latest` → **20/20 checks passed** ✅
+- `tsc --noEmit`: محليًا خطآ Windows القديمان (`BarCountdown`) فقط ⇒ متوقع **0** على Linux CI.
+- selftests: **128 passed, 0 failed** ✅
+- `npx expo export --platform all`: ✅ 52ث — web 5.8MB · android/ios hbc 8.5MB.
+- **لم يُختبر داخل Expo Go على جهاز حقيقي** (لا آيفون هنا)؛ تعطيل Sentry/Purchases مبني على require كسول داخل try/catch (نمط iap المُجرَّب). CI للفرع سيؤكد tsc/selftests/export.
+
+**التالي:** T3 — `docs/PREVIEW-IPHONE.md` (على هذا الفرع)، ثم أتوقف بانتظار مراجعتك وتجربة أنس.
