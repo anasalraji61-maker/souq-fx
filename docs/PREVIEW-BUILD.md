@@ -64,6 +64,18 @@ npx eas-cli@latest build --platform android --profile preview
 - اضغط `Ctrl+C` في نافذة السكربت — يوقف الخادم والنفق. (النفق مؤقت والرابط يتغيّر كل تشغيل.)
 - **للإطلاق:** خادم https دائم (استضافة مدفوعة صغيرة + قرص دائم لـSQLite)، ثم `EXPO_PUBLIC_API_URL` للـ`production`، مفاتيح الخادم (OpenRouter/Sentry/RevenueCat…)، `build --profile production`، ثم المتجران.
 
+## تجربة سريعة من Safari (T1 — بلا حساب متجر ولا بناء APK)
+
+```powershell
+cd C:\Users\AkarTech\Downloads\souq-fx
+powershell -ExecutionPolicy Bypass -File scripts\preview-server.ps1 -Web
+```
+- يبني واجهة `mobile/` للويب (`expo export --platform web` إلى `%TEMP%\matrix-mobile-web`، خارج المستودع) ثم يقدّمها الخادم نفسه؛ الصفحة و`/api` على **نفس الأصل** (إصلاح T1 في `apiHost.ts`: عند https أو منفذ 8110 يستخدم أصل الصفحة بلا `:8110`).
+- يطبع **رابط https واحدًا** — افتحه من Safari على الآيفون (أو أي متصفح). يوقف مؤقتًا `mobile/.env.local` (كي لا يُدمج `EXPO_PUBLIC_API_URL` قديم في حزمة الويب) ثم يعيده.
+- **عبر localhost.run**: الحزمة ~5MB والسرعة ~5KB/s ⇒ التحميل عبر النفق بطيء جدًا. الأسرع: **نفس الواي فاي** — `http://<IP اللابتوب>:8110` (مثلًا `http://192.168.0.192:8110`) أو **ngrok** السريع (حساب مجاني + authtoken).
+- فحص آلي للرابط (440px): `node scripts/t1-safari-check.mjs <الرابط>` — شارت حقيقي + تسجيل + خروج + دخول.
+- بعدها: **Expo Go** (يحتاج T2: ترقية SDK 58) — انظر `docs/PREVIEW-IPHONE.md`.
+
 ## ⚠️ خصوصية التجربة على الهاتف (اقرأ قبل التجربة)
 - **كل حركة التطبيق في التجربة تمر عبر نفق طرف ثالث** (cloudflared من Cloudflare، أو localhost.run كبديل عبر ssh) — بما فيها كلمات المرور والرموز أثناء الدخول/التسجيل.
 - لذلك: **استخدم حسابًا تجريبيًا فقط وكلمة مرور غير مستعملة في أي مكان آخر** (ولا تكرّرها لحساب بنك/بريد)، ولا تُدخل بيانات حقيقية حسّاسة أثناء التجربة.

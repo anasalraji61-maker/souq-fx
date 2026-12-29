@@ -2,6 +2,8 @@
 .SYNOPSIS
   MATRIX — يشغّل الخادم المحلي ثم نفق https مؤقت (cloudflared، وإن لم يصل: localhost.run عبر ssh)،
   ينتظر /api/health محلياً وعبر النفق، ثم يطبع عنوان https وأمر eas env:set جاهزاً للنسخ.
+  مع -Web (T1): يبني واجهة mobile/ للويب (expo export --platform web) ويقدّمها الخادم نفسه،
+  فيفتح أنس رابط https واحداً من Safari على الآيفون (الصفحة و/api على نفس الأصل).
   إغلاقه (Ctrl+C أو إغلاق النافذة) يوقف العمليتين اللتين شغّلهما فقط.
 
 .DESCRIPTION
@@ -12,6 +14,10 @@
   أو ssh (مدمج في Windows 10/11 — يُستخدم مع localhost.run بلا حساب).
   لا يثبّت السكربت أي شيء، ولا يطبع أي مفتاح أو قيمة من .env.
 
+.PARAMETER Web
+  (T1 — تجربة الآيفون من Safari) يبني واجهة mobile/ للويب ويقدّمها من الخادم نفسه (FRONTEND_DIST_DIR).
+  يُزيل mobile/.env.local (وما شابهه) مؤقتاً أثناء البناء كي لا يُدمَج EXPO_PUBLIC_API_URL قديم، ثم يعيدها.
+
 .PARAMETER CloudflaredPath
   مسار cloudflared.exe يدوياً إن لم يكن على PATH (اختياري).
 
@@ -19,6 +25,7 @@
   للتجربة الآلية فقط: 0 = ينتظر Ctrl+C (الافتراضي). >0 = يتوقف تلقائياً بعد N ثانية من الجاهزية.
 #>
 param(
+    [switch]$Web,
     [string]$CloudflaredPath = "",
     [int]$ExitAfterSeconds = 0
 )
@@ -77,11 +84,16 @@ $backendOut = Join-Path $logDir 'backend-out.log'
 $backendErr = Join-Path $logDir 'backend-err.log'
 $tunnelOut = Join-Path $logDir 'tunnel-out.log'
 $tunnelErr = Join-Path $logDir 'tunnel-err.log'
+$webOut = Join-Path $env:TEMP 'matrix-mobile-web'   # T1: build web mobile here (outside the repo)
+$envLocalBaks = @()
+$savedApiUrlEnv = $null
+$hadApiUrlEnv = $false
 
 try {
     New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 
-    Say "MATRIX — تجربة أندرويد: الخادم + نفق https"
+    if ($Web) { Say "MATRIX — تجربة الآيفون من Safari: واجهة mobile/ + الخادم + نفق https" }
+    else { Say "MATRIX — تجربة أندرويد: الخادم + نفق https" }
     Say "------------------------------------------------------------"
     Say "تنبيه خصوصية: كل حركة هذه التجربة (ومنها كلمة المرور) تمر عبر نفق طرف ثالث (cloudflared أو localhost.run)."
     Say "استخدم حسابًا تجريبيًا وكلمة مرور غير مستعملة في أي مكان آخر، ولا ترسل بيانات حقيقية حسّاسة."
@@ -151,6 +163,53 @@ try {
     }
     Say ("[1/4] البيئة جاهزة — Python: " + $pythonExe)
     if ($cloudflared) { Say ("      cloudflared: " + $cloudflared) } else { Say ("      ssh: " + $sshExe) }
+
+    if ($Web) {
+        # T1: ابنِ واجهة mobile/ للويب وقدّمها من الخادم نفسه — رابط https واحد من Safari.
+        Say "[ويب] بناء واجهة mobile/ للهاتف (npx expo export --platform web) ..."
+        $npxCmd = Get-Command npx.cmd -ErrorAction SilentlyContinue
+        if (-not $npxCmd) {
+            Fail "البيئة ناقصة: npx غير موجود (ثبّت Node.js 20+ ثم أعد المحاولة)."
+            exit 1
+        }
+        if (-not (Test-Path (Join-Path $MobileDir 'node_modules'))) {
+            Fail "البيئة ناقصة: mobile/node_modules غير موجودة. نفّذ:  cd mobile ; npm ci  ثم أعد المحاولة."
+            exit 1
+        }
+        if (Test-Path $webOut) { Remove-Item $webOut -Recurse -Force -ErrorAction SilentlyContinue }
+        # لا تُدمج EXPO_PUBLIC_API_URL قديماً في حزمة الويب: أزل ملفات .env مؤقتاً (تُعاد في finally).
+        foreach ($ef in @('.env.local', '.env', '.env.production')) {
+            $srcE = Join-Path $MobileDir $ef
+            if (Test-Path $srcE) {
+                $bakE = $srcE + '.t1bak'
+                try { Move-Item $srcE $bakE -Force; $envLocalBaks += @{ Src = $srcE; Bak = $bakE } } catch { }
+            }
+        }
+        if (Test-Path Env:EXPO_PUBLIC_API_URL) {
+            $savedApiUrlEnv = $env:EXPO_PUBLIC_API_URL; $hadApiUrlEnv = $true
+            Remove-Item Env:EXPO_PUBLIC_API_URL -ErrorAction SilentlyContinue
+        }
+        $env:EXPO_NO_TELEMETRY = '1'
+        $webExit = 1
+        try {
+            Push-Location $MobileDir
+            & $npxCmd.Source expo export --platform web --output-dir $webOut 2>&1 | Out-File -FilePath (Join-Path $logDir 'web-export.log') -Encoding utf8
+            $webExit = $LASTEXITCODE
+            Pop-Location
+        } catch {
+            $webExit = 1
+            try { Pop-Location } catch { }
+        }
+        foreach ($b in $envLocalBaks) { try { if (Test-Path $b.Bak) { Move-Item $b.Bak $b.Src -Force } } catch { } }
+        $envLocalBaks = @()
+        if ($hadApiUrlEnv) { $env:EXPO_PUBLIC_API_URL = $savedApiUrlEnv; $hadApiUrlEnv = $false }
+        if ($webExit -ne 0 -or -not (Test-Path (Join-Path $webOut 'index.html'))) {
+            Fail ("فشل بناء واجهة mobile/ للويب (exit=" + $webExit + "). راجع السجل: " + (Join-Path $logDir 'web-export.log'))
+            exit 1
+        }
+        Say "      واجهة الهاتف جاهزة — سيقدّمها الخادم من: $webOut"
+        $env:FRONTEND_DIST_DIR = $webOut
+    }
 
     # 4) شغّل الخادم المحلي (تابع لهذه النافذة؛ نوقفه نحن فقط عند الخروج)
     $env:PYTHONUNBUFFERED = '1'
@@ -232,18 +291,28 @@ try {
     Say "[4/4] جاهز."
     Say ""
     Say "============================================================"
-    Say " MATRIX — الخادم ونفق https جاهزان للتجربة"
+    if ($Web) { Say " MATRIX — جاهز للتجربة من Safari (واجهة الهاتف)" }
+    else { Say " MATRIX — الخادم ونفق https جاهزان للتجربة" }
     Say "============================================================"
     Say ("  الخادم المحلي : http://127.0.0.1:" + $Port + "   (/api/health: ok)")
     Say ("  رابط https     : " + $url + "   (/api/health: ok)   [نفق: " + $tunnelKind + "]")
     Say ""
-    Say "  1) في نافذة PowerShell أخرى — اضبط عنوان الخادم لبناء preview:"
-    Say ("       cd """ + $MobileDir + """")
-    Say ("       npx eas-cli@latest env:set preview --name EXPO_PUBLIC_API_URL --value """ + $url + """ --visibility plaintext")
-    Say ""
-    Say "  2) ثم ابنِ نسخة preview لأندرويد:"
-    Say "       npx eas-cli@latest build --platform android --profile preview"
-    Say ""
+    if ($Web) {
+        Say "  افتح هذا الرابط من Safari على الآيفون (أو أي متصفح):"
+        Say ("       " + $url)
+        Say ""
+        Say "  الصفحة (واجهة mobile web) يقدّمها الخادم نفسه، وطلبات /api تذهب لنفس الأصل https."
+        Say "  لا حاجة لـEXPO_PUBLIC_API_URL ولا لإعادة بناء — التجربة من المتصفح مباشرة."
+        Say "  للتسجيل: تبويب «حساب» ← «تسجيل» ← اسم/إيميل/كلمة مرور تجريبية."
+    } else {
+        Say "  1) في نافذة PowerShell أخرى — اضبط عنوان الخادم لبناء preview:"
+        Say ("       cd """ + $MobileDir + """")
+        Say ("       npx eas-cli@latest env:set preview --name EXPO_PUBLIC_API_URL --value """ + $url + """ --visibility plaintext")
+        Say ""
+        Say "  2) ثم ابنِ نسخة preview لأندرويد:"
+        Say "       npx eas-cli@latest build --platform android --profile preview"
+        Say ""
+    }
     Say "  اترك هذه النافذة مفتوحة ما دمت تجرّب على الهاتف."
     Say "  Ctrl+C (أو إغلاق النافذة) يوقف الخادم والنفق اللذين شغّلهما هذا السكربت فقط."
     Say "  رابط النفق مؤقت ويتغيّر كل تشغيل — للإطلاق نحتاج خادم https دائم."
@@ -261,6 +330,8 @@ try {
     }
 }
 finally {
+    foreach ($b in $envLocalBaks) { try { if (Test-Path $b.Bak) { Move-Item $b.Bak $b.Src -Force } } catch { } }
+    if ($hadApiUrlEnv) { try { $env:EXPO_PUBLIC_API_URL = $savedApiUrlEnv } catch { } }
     # يوقف فقط العمليتين اللتين شغّلهما هذا السكربت (بالـPID) — لا يقتل cloudflared/ssh/python آخرين.
     if ($tunnelProc -and -not $tunnelProc.HasExited) {
         try { Stop-Process -Id $tunnelProc.Id -Force -ErrorAction SilentlyContinue } catch { }

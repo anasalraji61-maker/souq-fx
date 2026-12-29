@@ -13,9 +13,12 @@ function resolveApiUrl(): string {
   // لهذا نتحقق من location قبل قراءة hostname، وإلا يرمي: "Cannot read property 'hostname' of undefined".
   const webHostname =
     typeof window !== 'undefined' && window.location && window.location.hostname ? window.location.hostname : null;
+  const webOrigin =
+    typeof window !== 'undefined' && window.location && window.location.origin ? window.location.origin : null;
   return resolveApiHost({
     // يُقرأ حرفياً (لا `process.env[name]`) ليُضمَّن وقت البناء
     envUrl: process.env.EXPO_PUBLIC_API_URL,
+    webOrigin,
     webHostname,
     hostUri: Constants.expoConfig?.hostUri,
     extraApiUrl: extra.apiUrl,

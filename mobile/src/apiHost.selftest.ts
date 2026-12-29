@@ -34,4 +34,27 @@ assert.equal(hostFromHostUri(':8081'), null);
 assert.equal(resolveApiHost({ extraApiUrl: 'http://srv.lan:8110/' }), 'http://srv.lan:8110');
 assert.equal(resolveApiHost({}), 'http://127.0.0.1:8110');
 
+// 5. T1 — الويب على https (نفق Safari / بروكسي / Caddy) أو من الخادم على 8110 ⇒ أصل الصفحة نفسه.
+//    (كان hostname + :8110 ⇒ http://host:8110 خلف https ⇒ Mixed Content/منفذ مغلق.)
+assert.equal(
+  resolveApiHost({ webOrigin: 'https://abc123.app.lhr.life', webHostname: 'abc123.app.lhr.life' }),
+  'https://abc123.app.lhr.life'
+);
+assert.equal(
+  resolveApiHost({ webOrigin: 'https://matrixgo-international.com/', webHostname: 'matrixgo-international.com' }),
+  'https://matrixgo-international.com'
+);
+assert.equal(
+  resolveApiHost({ webOrigin: 'https://app.matrixgo-international.com', webHostname: 'app.matrixgo-international.com', extraApiUrl: 'http://x:8110' }),
+  'https://app.matrixgo-international.com'
+);
+assert.equal(resolveApiHost({ webOrigin: 'http://192.168.8.5:8110', webHostname: '192.168.8.5' }), 'http://192.168.8.5:8110');
+// Vite dev على :5173 (http) يبقى كما كان: host + :8110
+assert.equal(resolveApiHost({ webOrigin: 'http://localhost:5173', webHostname: 'localhost' }), 'http://127.0.0.1:8110');
+assert.equal(resolveApiHost({ webOrigin: 'http://192.168.8.10:3000', webHostname: '192.168.8.10' }), 'http://192.168.8.10:8110');
+// المتغيّر الصريح يبقى الأعلى حتى مع origin
+assert.equal(resolveApiHost({ envUrl: 'https://api.example.com', webOrigin: 'https://page.example.com' }), 'https://api.example.com');
+// origin غير صالح ⇒ نعود لمنطق hostname + :8110
+assert.equal(resolveApiHost({ webOrigin: 'not a url', webHostname: 'localhost' }), 'http://127.0.0.1:8110');
+
 console.log('apiHost selftest: OK');

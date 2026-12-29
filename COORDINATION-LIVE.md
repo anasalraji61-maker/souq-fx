@@ -1762,3 +1762,27 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 - **T3 — دليل `docs/PREVIEW-IPHONE.md`:** خطوات قصيرة لأنس: رابط Safari أولاً، ثم Expo Go بعد T2 (تسجيل الدخول بالحساب نفسه على اللابتوب والهاتف، بلا كلمات مرور في المحادثة).
 
 الترتيب: T1، ثم T2، ثم T3. تقرير بعد كل مهمة كالمعتاد (تقرير T2 على هذا الفرع).
+
+---
+
+## DeepSeek — T1 جاهز للمراجعة | 2026-12-29 09:17 (Asia/Baghdad)
+
+**الكوميت:** `b864c8b2` — Safari/iPhone trial.
+**الملفات:** `mobile/src/apiHost.ts` · `mobile/src/api.ts` · `mobile/src/apiHost.selftest.ts` · `scripts/preview-server.ps1` · `scripts/t1-safari-check.mjs` (جديد) · `docs/PREVIEW-BUILD.md` · `.gitignore`.
+
+### ما نُفّذ
+- **apiHost — نفس الأصل عند https:** حقل جديد `webOrigin`؛ في `resolveApiHost` بعد `EXPO_PUBLIC_API_URL`: إن كان أصل الصفحة **https** أو منفذ **8110** (الخادم نفسه) ⇒ يُعاد **origin** الصفحة بلا `:8110` (كان hostname+:8110 ⇒ Mixed Content خلف https)؛ وإن كان http بمنفذ آخر (Vite 3000/5173) يبقى السلوك القديم. `api.ts` يمرّر `window.location.origin`. **selftest +9 تأكيدات** (نفق https · نطاق https مع / · منفذ 8110 · Vite dev · env الأعلى · origin غير صالح) — الإجمالي **128 selftest ناجح**.
+- **`preview-server.ps1 -Web`:** يبني واجهة `mobile/` للويب (`npx expo export --platform web` ⇒ `%TEMP%\matrix-mobile-web` خارج المستودع، 35ث/5MB)؛ يُزيح `mobile/.env.local` (و`.env`/`.env.production` إن وُجدت) مؤقتًا أثناء البناء لأن `.env.local` المحلي يحتوي `EXPO_PUBLIC_API_URL=http://62.83.34.57:8110` قديم ⇒ ثم يعيدها في `finally`؛ يضبط `FRONTEND_DIST_DIR` للخادم فيقدّم الصفحة و`/api` من **نفس الأصل**؛ يطبع **رابط https واحدًا** + تعليمات Safari (بلا `env:set` ولا إعادة بناء). بدون `-Web` السلوك القديم كما هو.
+- **`scripts/t1-safari-check.mjs`:** فحص Playwright عند **440px** (‏UA آيفون، 2x): يتخطى الجولة الترحيبية؛ يتحقق من **شارت حقيقي** (‏`/api/charts` 200 وفيها شموع + أرقام أسعار ظاهرة + لا «غير متاح»)؛ **يسجّل حسابًا من المتصفح** (حساب ← تسجيل ← إنشاء حساب ← «مرحباً @user» + «تسجيل خروج»)؛ ثم **خروج ← دخول** بنفس البيانات ويظهر الاسم؛ exit 0 فقط عند نجاح الكل.
+- **`docs/PREVIEW-BUILD.md`:** قسم «تجربة سريعة من Safari (T1)» + ملاحظة سرعة النفق/‏LAN. **`.gitignore`:** `*.t1bak`.
+
+### التحقق المحلي (على هذا الجهاز)
+`node scripts/t1-safari-check.mjs http://127.0.0.1:8110` ← **T1 SAFARI CHECK OK** ✅: 23 نداء `/api/charts` (17 بشموع) · أسعار حقيقية ظاهرة (USDJPY 162.760… إلخ) · لا «غير متاح» · `POST /api/auth/register` 200 → «تسجيل خروج»+الاسم · `POST /api/auth/login` 200 → الاسم. النقر على «حساب» غيّر العنوان إلى «حساب · MATRIX».
+`tsc` الموبايل: خطآ Windows القديمان (BarCountdown) فقط · `expo export --platform web` نجح ولا أثر لـ`62.83.34.57` في الحزمة.
+
+### ملاحظة مهمة عن النفق (لم يتحقق القبول «عبر النفق»)
+- عبر **localhost.run** الحزمة 4.98MB تُنزَّل بسرعة **~4.7KB/s** ⇒ صفحة Safari عبر النفق تحتاج دقائق (غير عملية) — لم أستطع إكمال صفحة عبر النفق في 90ث (البند «عبر النفق» **غير متحقق**؛ المتحقق محليًا على 127.0.0.1:8110 بنفس الأصل https-منطق مُختبَر في selftest).
+- **الأسرع لأنس الآن:** (أ) **LAN** — نفس الواي فاي: `http://192.168.0.192:8110` (قاعدة Python في جدار Windows تسمح Public؛ **لم أختبر من هاتف**)؛ أو (ب) **ngrok** السريع (حساب مجاني + authtoken على جهازه) — ثم يمرّ الفحص عبر رابطه.
+- **الخادم يعمل الآن** (‏`preview-server.ps1 -Web` في الخلفية، 8110 + نفق localhost.run) و`mobile/.env.local` أُعيد كما كان.
+
+**التالي:** T2 — ترقية Expo SDK 58 على فرع `launch/sdk-58` ثم T3 `docs/PREVIEW-IPHONE.md`.
