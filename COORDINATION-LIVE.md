@@ -1785,4 +1785,6 @@ b9ffcefb mobile(contrast/rtl): raise bear red to WCAG AA on panels; more LRM iso
 - **الأسرع لأنس الآن:** (أ) **LAN** — نفس الواي فاي: `http://192.168.0.192:8110` (قاعدة Python في جدار Windows تسمح Public؛ **لم أختبر من هاتف**)؛ أو (ب) **ngrok** السريع (حساب مجاني + authtoken على جهازه) — ثم يمرّ الفحص عبر رابطه.
 - **الخادم يعمل الآن** (‏`preview-server.ps1 -Web` في الخلفية، 8110 + نفق localhost.run) و`mobile/.env.local` أُعيد كما كان.
 
+**CI بعد الدفع: run #52463198527 على `0c88041e` = success** — backend · web · mobile (tsc + selftests 128 + expo export all) · docker (smoke + Playwright) ✅.
+
 **التالي:** T2 — ترقية Expo SDK 58 على فرع `launch/sdk-58` ثم T3 `docs/PREVIEW-IPHONE.md`.
