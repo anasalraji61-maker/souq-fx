@@ -22,6 +22,7 @@ import {
   TextInput,
   AppState,
 } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { ChartScrollLockContext } from './scrollLock';
 import * as Sharing from 'expo-sharing';
@@ -560,12 +561,11 @@ type PointerEventLike = {
     shiftKey?: boolean;
     ctrlKey?: boolean;
   };
-  currentTarget?: {
-    setPointerCapture?: (pointerId: number) => void;
-    releasePointerCapture?: (pointerId: number) => void;
-    getBoundingClientRect?: () => { left: number; top: number };
-    style?: { cursor?: string };
-  };
+  // SDK 58 / RN 0.88: `ViewProps.onPointerMove` etc. type currentTarget as `number | ReactNativeElement`
+  // (PointerEvent). Our handlers only touch web DOM helpers (getBoundingClientRect / setPointerCapture)
+  // behind `Platform.OS === 'web'`, so keep this loose — a structural `{...}` type here is no longer
+  // assignable to the RN pointer handler signature.
+  currentTarget?: any;
   preventDefault?: () => void;
   stopPropagation?: () => void;
 };
@@ -904,7 +904,7 @@ function pointerXY(event: PointerEventLike): { x: number; y: number; pointerId: 
   };
 }
 
-function resolveWebNode(ref: React.RefObject<View | null>): HTMLElement | null {
+function resolveWebNode(ref: React.RefObject<ViewInstance | null>): HTMLElement | null {
   if (Platform.OS !== 'web') return null;
   const node = ref.current as unknown as
     | (HTMLElement & { getNode?: () => HTMLElement })
@@ -921,7 +921,7 @@ function resolveWebNode(ref: React.RefObject<View | null>): HTMLElement | null {
  * لها لا له. كانت Delete تحذف الرسم المحدَّد خلف قائمة «?»، و«5» يبدّل الفريم، وF يملأ الشاشة، وCtrl+Z يتراجع.
  * الشارت داخل نافذة التركيز/الرباعي تحويه نافذته فلا يُحجب.
  */
-function webDialogCovers(ref: React.RefObject<View | null>): boolean {
+function webDialogCovers(ref: React.RefObject<ViewInstance | null>): boolean {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return false;
   const dialog = document.querySelector('[role="dialog"][aria-modal="true"]');
   if (!dialog) return false;
@@ -1652,9 +1652,9 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
   onSyncWindowRef.current = onSyncWindow;
   const syncTimeOnlyRef = useRef(syncTimeOnly);
   syncTimeOnlyRef.current = syncTimeOnly;
-  const plotRef = useRef<View>(null);
-  const priceAxisRef = useRef<View>(null);
-  const timeAxisRef = useRef<View>(null);
+  const plotRef = useRef<ViewInstance>(null);
+  const priceAxisRef = useRef<ViewInstance>(null);
+  const timeAxisRef = useRef<ViewInstance>(null);
   const [storedPanSpeed, setStoredPanSpeed] = useState<PanSpeedPercent>(DEFAULT_PAN_SPEED);
   const panSpeed = panSpeedProp ?? storedPanSpeed;
   const [zigzagDev, setZigzagDev] = useState<number>(ZIGZAG_DEVIATION_PCT);
@@ -2485,7 +2485,7 @@ export const MatrixChart = forwardRef<ChartPanHandle, Props>(function MatrixChar
     view: string;
   } | null>(null);
   const ctxView = `${series.symbol}|${series.timeframe}`;
-  const ctxMenuRef = useRef<View>(null);
+  const ctxMenuRef = useRef<ViewInstance>(null);
   useEffect(() => {
     if (tool !== 'select') {
       autoSelectRef.current = false;

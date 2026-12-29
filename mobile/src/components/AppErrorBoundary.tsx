@@ -1,5 +1,6 @@
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { buttons, colors, radii } from '../theme';
 import { useI18n } from '../i18n/I18nContext';
 import { reportError } from '../crashReporting';
@@ -27,7 +28,7 @@ function errorDetail(error: Error): string {
 class ErrorBoundaryInner extends React.Component<InnerProps, State> {
   state: State = { error: null, repeated: false };
   private retriedAt = 0;
-  private retryRef = React.createRef<View>();
+  private retryRef = React.createRef<ViewInstance>();
 
   componentDidUpdate(_: InnerProps, prev: State) {
     // الويب (قرار ١٦): الشجرة التي كان فيها التركيز فُكّت فيسقط إلى <body>، ويحتاج المتداول Tab قبل Enter أو الفأرة.

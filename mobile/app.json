@@ -99,7 +99,8 @@
         {
           "faceIDPermission": false
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "extra": {
       "appName": "MATRIX",

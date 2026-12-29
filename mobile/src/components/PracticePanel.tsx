@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, PanResponder, LayoutChangeEvent } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { colors, radii, spacing, numeric } from '../theme';
 import { useI18n } from '../i18n/I18nContext';
 import { instrumentSpec } from '../positionSize';
@@ -105,7 +106,7 @@ export function PracticePanel({ symbol, price, progress, playing, canBack, canFw
       }),
     []
   );
-  const trackRef = useRef<View>(null);
+  const trackRef = useRef<ViewInstance>(null);
   const onTrackLayout = (e: LayoutChangeEvent) => {
     trackW.current = Math.max(1, e.nativeEvent.layout.width);
     trackRef.current?.measureInWindow?.((x) => {

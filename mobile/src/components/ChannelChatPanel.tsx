@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, Pressable, ActivityIndicator } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { colors, radii, spacing, frameEmbed, frameEmbedHead, frameEmbedHeadTail, frameEmbedTitleBlock, frameEmbedTitle, buttons, numeric } from '../theme';
 import { api, type ChannelMsg } from '../api';
 import { useI18n } from '../i18n/I18nContext';
@@ -39,7 +40,7 @@ export function ChannelChatPanel({ embedded }: { embedded?: boolean }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [actionFor, setActionFor] = useState<string | null>(null);
   const { blocked, isBlocked, unblockAll } = useBlockedUsers();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const channelRef = useRef(channel);
   channelRef.current = channel;
 

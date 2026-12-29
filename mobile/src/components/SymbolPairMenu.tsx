@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, Platform } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { colors, radii, spacing, buttons } from '../theme';
 import { WATCHLIST } from '../chart/watchlist';
 import { loadWatchlistItems } from '../chart/watchlistStore';
@@ -42,7 +43,7 @@ export function SymbolPairMenu({ value, onPick, onLongPress, large = false }: Pr
    * خارجها، وEsc لا يفعل شيئاً. نمط قائمة التخطيط (`TerminalScreen`) حرفاً بحرف: Esc يغلقها وحدها (التقاط،
    * لا يلغي رسماً جارياً تحتها)، والنقر خارجها يغلقها ويصل لهدفه كما هو.
    */
-  const wrapRef = useRef<View>(null);
+  const wrapRef = useRef<ViewInstance>(null);
   useEffect(() => {
     if (Platform.OS !== 'web' || !open || typeof document === 'undefined') return;
     const onKey = (event: KeyboardEvent) => {

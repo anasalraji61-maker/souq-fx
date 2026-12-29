@@ -12,6 +12,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors, radii, spacing, buttons } from '../theme';
 import { useI18n } from '../i18n/I18nContext';
@@ -135,7 +136,7 @@ export function FrameSizedGrid({
   orderedRef.current = displayed;
 
   const cellLayouts = useRef<Record<string, CellLayout>>({});
-  const cellRefs = useRef<Record<string, View | null>>({});
+  const cellRefs = useRef<Record<string, ViewInstance | null>>({});
   const dragFromId = useRef<string | null>(null);
   const hoverRef = useRef<string | null>(null);
 

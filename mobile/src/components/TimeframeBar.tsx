@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { colors, radii, spacing, buttons } from '../theme';
 import { TIMEFRAMES, type Timeframe } from '../timeframes';
 import { useI18n } from '../i18n/I18nContext';
@@ -16,7 +17,7 @@ export function TimeframeBar({ value, onChange, compact, arabic = false }: Props
   const { t } = useI18n();
   /** chart-r60: بإطار ضيّق (شبكة الهاتف) الفريم المختار (4H/D/W) كان خارج النظر ⇒ الشريط يبدو بلا اختيار.
    *  نحفظ موضع كل زرّ ونمرّر للنشط عند التركيب وتغيّر `value` — فقط إن كان خارج النافذة (لا قفز عند كل نقرة). */
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const chipBox = useRef<Partial<Record<string, { x: number; w: number }>>>({});
   const viewW = useRef(0);
   const scrollX = useRef(0);

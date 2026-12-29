@@ -1,5 +1,28 @@
-import * as Sentry from '@sentry/react-native';
 import type { Breadcrumb, ErrorEvent } from '@sentry/react-native';
+
+type SentryModule = typeof import('@sentry/react-native');
+
+let sentryModule: SentryModule | null = null;
+let sentryLoaded = false;
+
+/**
+ * SDK 58 / Expo Go: `@sentry/react-native` is a native module that does NOT exist inside Expo Go.
+ * A static `import * as Sentry` at the top of this file (imported from index.ts before the app
+ * mounts) crashed the JS bundle in Expo Go. Load it lazily and quietly disable crash reporting when
+ * the native module is absent — same approach as `iap.ts` for react-native-purchases.
+ */
+function sentrySdk(): SentryModule | null {
+  if (sentryLoaded) return sentryModule;
+  sentryLoaded = true;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('@sentry/react-native') as SentryModule & { default?: SentryModule };
+    sentryModule = mod && typeof mod.init === 'function' ? mod : (mod?.default ?? null);
+  } catch {
+    sentryModule = null;
+  }
+  return sentryModule;
+}
 
 /**
  * قرار أنس ١٣: تبليغ الأعطال الآلي (Sentry، الطبقة المجانية). بدونه انهيار التطبيق عند متداول لا
@@ -69,21 +92,31 @@ function scrubEvent(event: ErrorEvent): ErrorEvent {
 /** يُستدعى مرة واحدة قبل تركيب التطبيق (`index.ts`). */
 export function initCrashReporting(): void {
   if (started || !DSN) return;
-  started = true;
-  Sentry.init({
-    dsn: DSN,
-    sendDefaultPii: false,
-    attachScreenshot: false,
-    attachViewHierarchy: false,
-    tracesSampleRate: 0,
-    maxBreadcrumbs: 30,
-    beforeBreadcrumb: scrubBreadcrumb,
-    beforeSend: scrubEvent,
-  });
+  const S = sentrySdk();
+  if (!S) return; // Expo Go: native Sentry module absent — reporting stays off quietly
+  try {
+    S.init({
+      dsn: DSN,
+      sendDefaultPii: false,
+      attachScreenshot: false,
+      attachViewHierarchy: false,
+      tracesSampleRate: 0,
+      maxBreadcrumbs: 30,
+      beforeBreadcrumb: scrubBreadcrumb,
+      beforeSend: scrubEvent,
+    });
+    started = true;
+  } catch {
+    started = false; // never let crash reporting break app start
+  }
 }
 
 /** خطأ عرضٍ التقطه `AppErrorBoundary` (لا يصل إلى المعالج العام وحده). */
 export function reportError(error: unknown): void {
   if (!started) return;
-  Sentry.captureException(error);
+  try {
+    sentrySdk()?.captureException(error);
+  } catch {
+    /* reporting must never break the UI */
+  }
 }

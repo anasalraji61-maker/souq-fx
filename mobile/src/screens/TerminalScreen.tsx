@@ -14,6 +14,7 @@ import {
   Modal,
   ActivityIndicator,
 } from 'react-native';
+import type { ViewInstance, ScrollViewInstance } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, radii, buttons, numeric } from '../theme';
@@ -708,7 +709,7 @@ export function TerminalScreen() {
    * قرار ١٦ (Esc للإلغاء): القائمة كانت تُغلق باختيار تخطيط أو بالزرّ نفسه فقط — تبقى مفتوحة فوق الشارت بعد نقرة خارجها.
    * Esc يغلقها وحدها (التقاط، كـ`KeyboardShortcutsSheet`: لا يلغي رسماً جارياً تحتها)، والنقر خارجها يغلقها ويصل لهدفه كما هو.
    */
-  const layoutMenuRef = useRef<View>(null);
+  const layoutMenuRef = useRef<ViewInstance>(null);
   useEffect(() => {
     if (Platform.OS !== 'web' || !layoutMenuOpen || typeof document === 'undefined') return;
     const onKey = (event: KeyboardEvent) => {
@@ -1291,7 +1292,7 @@ export function TerminalScreen() {
   // رأس الشاشة العريضة: تغيّر اليوم كما بـ`ChartFrame`/قائمة المتابعة لا `series.change_pct` (من أول شمعة محمّلة).
   const headDailyRefs = useDailyRefs(phone ? [] : [symbol]);
   // إبقاء الزوج النشط ظاهراً بشريط الهاتف حين يتبدّل من مكان آخر (عجلة الأزواج/البحث/التنبيه).
-  const phoneStripRef = useRef<ScrollView | null>(null);
+  const phoneStripRef = useRef<ScrollViewInstance | null>(null);
   // A chart being dragged stops the page from scrolling at once (otherwise on iPhone the page takes the finger
   // after a few pixels and the candles never move). `chartTouch` above only turns on after a delay.
   const [pageScrollLocked, setPageScrollLocked] = useState(false);

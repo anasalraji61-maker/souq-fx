@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { colors, radii, spacing, buttons, selectedMarkerWidth } from '../theme';
 import { type DrawTool, type LensMode } from '../chart/types';
 import { localizedDrawTools, localizedLenses } from '../chart/typeLabels';
@@ -37,7 +38,7 @@ const TIP_DELAY_MS = 400;
 type RailTip = { text: string; top: number } | null;
 
 function useRailTip() {
-  const railRef = useRef<View>(null);
+  const railRef = useRef<ViewInstance>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [tip, setTip] = useState<RailTip>(null);
   const clear = useCallback(() => {
@@ -45,7 +46,7 @@ function useRailTip() {
     timer.current = null;
   }, []);
   useEffect(() => clear, [clear]);
-  const show = useCallback((text: string, btn: View | null) => {
+  const show = useCallback((text: string, btn: ViewInstance | null) => {
     const rail = railRef.current;
     if (!btn || !rail) return;
     btn.measureInWindow((_bx, by, _bw, bh) => {
@@ -53,7 +54,7 @@ function useRailTip() {
     });
   }, []);
   const hoverIn = useCallback(
-    (text: string, btn: View | null) => {
+    (text: string, btn: ViewInstance | null) => {
       clear();
       timer.current = setTimeout(() => show(text, btn), TIP_DELAY_MS);
     },
@@ -83,7 +84,7 @@ type RailButtonProps = {
 };
 
 function RailButton({ mark, icon, tip, a11yLabel, a11yHint, on, expanded, neutralMarker, onPress, railTip }: RailButtonProps) {
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewInstance>(null);
   return (
     <Pressable
       ref={ref}
@@ -193,7 +194,7 @@ export function LeftDrawRail({ activeLens, activeTool, onLens, onTool, onQuad }:
   };
   // قائمة واحدة مفتوحة على الأكثر: «lens» أو معرّف مجموعة رسم؛ `top` بإحداثيات الشريط.
   const [menu, setMenu] = useState<{ id: string; top: number } | null>(null);
-  const btnRefs = useRef<Record<string, View | null>>({});
+  const btnRefs = useRef<Record<string, ViewInstance | null>>({});
   const toggleMenu = (id: string) => {
     if (menu?.id === id) {
       setMenu(null);

@@ -10,6 +10,7 @@ import {
   AppState,
   Platform,
 } from 'react-native';
+import type { TextInputInstance, ViewInstance } from 'react-native';
 import { colors, radii, spacing, buttons, numeric } from '../theme';
 import { api, type Candle } from '../api';
 import { playSoftClick } from '../audio/playSoftClick';
@@ -1258,12 +1259,12 @@ export function TradeJournalPanel({ defaultSymbol, flow = false, ticks, chartBan
 
   // «التالي» بلوحة المفاتيح ينقل بين الخانات بترتيبها (رمز ⇒ دخول ⇒ خروج ⇒ حجم ⇒ وقف ⇒ هدف ⇒ ملاحظة) بدل إغلاقها
   // ثم لمس الخانة التالية — تسجيل صفقة لحظة الدخول أسرع. لوحة `decimal-pad` بـiOS بلا زرّ إدخال أصلاً (لا ضرر)
-  const entryInRef = useRef<TextInput>(null);
-  const exitInRef = useRef<TextInput>(null);
-  const sizeInRef = useRef<TextInput>(null);
-  const slInRef = useRef<TextInput>(null);
-  const tpInRef = useRef<TextInput>(null);
-  const noteInRef = useRef<TextInput>(null);
+  const entryInRef = useRef<TextInputInstance>(null);
+  const exitInRef = useRef<TextInputInstance>(null);
+  const sizeInRef = useRef<TextInputInstance>(null);
+  const slInRef = useRef<TextInputInstance>(null);
+  const tpInRef = useRef<TextInputInstance>(null);
+  const noteInRef = useRef<TextInputInstance>(null);
   /**
    * رمز النموذج وجهته قبل فتح التعديل — تُعادان بعد الحفظ أو الإلغاء. كانا يبقيان من الصفقة المعدَّلة: تعديل بيع
    * GBPJPY قديم والشارت على EURUSD ⇒ الصفقة التالية تبدأ «GBPJPY بيع»، ودخول EURUSD بلا وقف يُحفظ تحتها بإشارة
@@ -1399,7 +1400,7 @@ export function TradeJournalPanel({ defaultSymbol, flow = false, ticks, chartBan
    * والمسوّدة المحفوظة مخفيّة حتى النقر بالفأرة. **داخل اللوحة وحدها** (التركيز بإحدى خاناتها): اللوحة بجانب الشارت، وEsc خارجها
    * يلغي رسماً جارياً هناك كما كان. `busy` (حفظ جارٍ) ⇒ لا شيء: الإلغاء أثناءه يعيد المسوّدة ثم يُفرغها الحفظ حين ينجح.
    */
-  const panelRef = useRef<View>(null);
+  const panelRef = useRef<ViewInstance>(null);
   const cancelEditRef = useRef(cancelEdit);
   cancelEditRef.current = cancelEdit;
   useEffect(() => {
